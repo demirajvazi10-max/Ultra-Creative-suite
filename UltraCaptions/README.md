@@ -1,5 +1,7 @@
 # Ultra Captions
 
+[![Ultra Captions on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-captions/about/)
+
 An accessible subtitle/caption editor — part of the [Ultra suite](https://github.com/demirajvazi10-max). Built because every existing captioning tool (Aegisub, Premiere's captions panel, Subtitle Edit) is built around a visual waveform timeline and drag-to-sync editing, neither of which works with a screen reader.
 
 ## What it does (v0.1 skeleton)
