@@ -6,6 +6,8 @@ A family of creative apps for Windows — video, audio, photo, captions and more
 
 **[Download an app](#download)** · **[Support the project](#support-the-project)** · **[Read the articles](#read-more)**
 
+[![Ultra Video Editor on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-video-editor/about/)
+
 ---
 
 ## Download
