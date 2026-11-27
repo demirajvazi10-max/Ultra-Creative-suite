@@ -4,6 +4,27 @@
 
 A family of creative apps for Windows — video, audio, photo, captions and more — designed from the first line for keyboard and screen reader use, and equally comfortable with a mouse. Made by Demir Ajvazi, who uses them every day with JAWS for Windows.
 
+**[Download an app](#download)** · **[Support the project](#support-the-project)** · **[Read the articles](#read-more)**
+
+---
+
+## Download
+
+Every app has a ready-made Windows installer — no building, no programming knowledge needed. Download it, run it, and Windows will ask for administrator permission (that's normal). The installer sets up everything the app needs (FFmpeg, AI models and so on) by itself.
+
+| App | What it does | Installer |
+|---|---|---|
+| **Ultra Video Editor** | Timeline video editing, AI audio description, subtitles, colour, export | [Download v2.0.1](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/video-v2.0.1/UltraVideoEditorSetup-v2.0.1.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/video-v2.0.1) |
+| **Ultra Audio Editor** | Audio editing with the same keyboard-first approach | [Download v2.0.1](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/audio-v2.0.1/UltraAudioEditorSetup-v2.0.1.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/audio-v2.0.1) |
+| **Ultra Studio** | Photo editing, graphic design and page layout | [Download v2.0.1](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/studio-v2.0.1/UltraStudioSetup-v2.0.1.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/studio-v2.0.1) |
+| **Ultra Composer** | Music making — a keyboard-first DAW | [Download v2.2.0](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/composer-v2.2.0/UltraComposer-Setup-2.2.0.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/composer-v2.2.0) |
+| **Ultra Captions** | Subtitles: Whisper transcription plus manual timing | [Download v1.0.0](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/captions-v1.0.0/UltraCaptionsSetup-v1.0.0.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/captions-v1.0.0) |
+| **Ultra Cast** | Screen recording for tutorials and demos | [Download v1.0.0](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/cast-v1.0.0/UltraCastSetup-v1.0.0.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/cast-v1.0.0) |
+| **Ultra Record** | Multi-track audio recording with audio clipping alerts | [Download v1.0.0](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/record-v1.0.0/UltraRecordSetup-v1.0.0.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/record-v1.0.0) |
+| **Ultra Player** | Podcast and audiobook player with speed control and sleep timer | [Download v1.0.0](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/download/player-v1.0.0/UltraPlayerSetup-v1.0.0.exe) · [release notes](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases/tag/player-v1.0.0) |
+
+All versions, including older ones, are on the [Releases](https://github.com/demirajvazi10-max/Ultra-Creative-suite/releases) page. Requirements: Windows 10/11, 64-bit.
+
 ---
 
 ## Demo
@@ -44,7 +65,7 @@ Each app has its own README with full details.
 
 All apps share this repository's single [GPL-3.0 license](./LICENSE).
 
-**Related, separately-repo'd Ultra apps:** [Ultra YouTube Downloader](https://github.com/demirajvazi10-max/ultraYoutubeDownloader) (standalone video/audio downloader), [Ultra Uninstaller](https://github.com/demirajvazi10-max/Ultra-Uninstaller), [Ultra Shield](https://github.com/demirajvazi10-max/UltraShield), [Ultra Accessible Kit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit), and [Ultra Keyboard](https://github.com/demirajvazi10-max/Ultra-Keyboard) — same brand and accessibility standard, kept in their own repos rather than this monorepo.
+**Related, separately-repo'd Ultra apps:** [Ultra Audio Description Maker](https://github.com/demirajvazi10-max/Ultra-AudioDescription-Maker) (audio description for any video — Windows, browser extension and Android), [Ultra YouTube Downloader](https://github.com/demirajvazi10-max/ultraYoutubeDownloader) (standalone video/audio downloader), [Ultra iDevice](https://github.com/demirajvazi10-max/UltraIDevice) (iPhone restore, update and file management), [Ultra Uninstaller](https://github.com/demirajvazi10-max/Ultra-Uninstaller), [Ultra Shield](https://github.com/demirajvazi10-max/UltraShield), [Ultra Bridge](https://github.com/demirajvazi10-max/Ultra-Bridge) (JAWS ↔ NVDA commands), [Ultra Talking Pulse](https://github.com/demirajvazi10-max/UltraTalkingPulse) (camera pulse and breathing, Android), [Ultra Keyboard](https://github.com/demirajvazi10-max/Ultra-Keyboard) and the Ultra Accessible Kit — same brand and accessibility standard, kept in their own repos rather than this monorepo.
 
 ---
 
@@ -52,13 +73,13 @@ All apps share this repository's single [GPL-3.0 license](./LICENSE).
 
 **Fully functional.** Source code is provided as-is — the apps work and are actively used in real-world production by the author. Individual apps are at different stages of maturity; each app's own README says exactly where it stands.
 
-**Want to test it?** Clone the repo, pick an app's subfolder, follow that app's own README, and try it. If you find issues, open a GitHub issue.
+**Want to try it?** Grab an installer from the [Download](#download) table above. If you find a problem or have an idea, [open an issue](https://github.com/demirajvazi10-max/Ultra-Creative-suite/issues) — feedback from real users shapes what gets built next.
 
 ---
 
 ## Shared Accessibility Foundation
 
-Every app in the suite is built on the same accessibility principles, mostly via the shared [Ultra Accessible Kit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit):
+Every app in the suite is built on the same accessibility principles, mostly via the shared Ultra Accessible Kit:
 
 **Native Windows controls** — Win32 ListViews, standard WPF controls, and other real, native controls throughout, rather than custom-drawn UI that screen readers can't parse. Where an app has a specialized surface (e.g. a native ListView timeline instead of a drag-and-drop track view), JAWS and NVDA read it directly, with no plugins or workarounds.
 
@@ -74,9 +95,11 @@ Beyond this shared foundation, several apps add their own deeper accessibility f
 
 ---
 
-## Installation
+## Building from source
 
-Each app is self-contained, with its own requirements, build steps, and (where available) installer. Clone the whole monorepo, then follow the README inside the specific app's subfolder:
+Just want to use the apps? See [Download](#download) — the installers are all you need. This section is for developers.
+
+Each app is self-contained, with its own requirements and build steps. Clone the whole monorepo, then follow the README inside the specific app's subfolder:
 
 ```bash
 git clone https://github.com/demirajvazi10-max/Ultra-Creative-suite.git
@@ -93,7 +116,31 @@ Blind creators already do great work with tools like Reaper (with OSARA), Pro To
 
 Ultra Creative Suite takes the other road: keyboard and screen reader first, from the very first design decision, with the same features for sighted users. On top of that it adds things that help everyone, like AI audio description written and mixed into a video automatically.
 
-This project is being developed as part of an [NLnet Foundation](https://nlnet.nl) grant application under the NGI0 Commons Fund.
+---
+
+## Support the project
+
+Ultra Creative Suite is made by one developer, in his own time, and every app is free and will stay free. Support pays for development time, test devices and the AI services some features use (audio description, transcription, voices).
+
+- **By card on [Ko-fi](https://ko-fi.com/ultracreativesuite)** — no account needed: type an amount, press *Donate* and pay with a Visa or Mastercard (credit or debit) or PayPal. The easiest way from abroad.
+- **[GitHub Sponsors](https://github.com/sponsors/demirajvazi10-max)** — monthly or one-time, from $3, paid with an ordinary payment card; needs a free GitHub account.
+- **[PayPal](https://paypal.me/demirajvazi10)** — a one-time gift straight to PayPal.
+- **Bank transfer from Serbia** — recipient Demir Ajvazi, account `265-0000006185877-28`, Raiffeisen banka, purpose *Donacija za Ultra programe*. Meant for domestic transfers; from abroad, Ko-fi costs far less in fees.
+
+Can't donate? That helps too: **star the repository**, try an app and tell someone who makes videos, music or podcasts about it, or [report a bug](https://github.com/demirajvazi10-max/Ultra-Creative-suite/issues).
+
+We have also applied for a grant from the [NLnet Foundation](https://nlnet.nl) (NGI0 Commons Fund); the results have not been announced yet.
+
+---
+
+## Read more
+
+Articles about how the suite is built and why, on [DEV](https://dev.to/demirajvazi10max):
+
+- [Creative Tools That Start With the Keyboard: Why I Built My Own Video Editor](https://dev.to/demirajvazi10max/im-blind-i-built-a-professional-video-editor-heres-why-3681)
+- [Ultra Video Editor 2.0: a professional video editor you can use with the keyboard alone](https://dev.to/demirajvazi10max/ultra-video-editor-20-a-professional-video-editor-you-can-use-with-the-keyboard-alone-blf)
+- [My Video Editor Now Writes Audio Description for Your Videos](https://dev.to/demirajvazi10max/my-video-editor-now-writes-audio-description-for-your-videos-299c)
+- [20 Years with a Screen Reader: What Developers Still Get Wrong](https://dev.to/demirajvazi10max/20-years-with-a-screen-reader-what-developers-still-get-wrong-328e)
 
 ---
 
