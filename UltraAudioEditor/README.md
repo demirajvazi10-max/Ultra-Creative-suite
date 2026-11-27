@@ -1,5 +1,7 @@
 # 🎵 Ultra Audio Editor
 
+[![Ultra Audio Editor on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-audio-editor/about/)
+
 **A Windows audio editor with full screen reader accessibility.**  
 Built from the ground up so blind and sighted users have equal access to every feature.
 
