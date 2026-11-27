@@ -1,5 +1,7 @@
 # Ultra Composer
 
+[![Ultra Composer on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-composer/about/)
+
 Part of the Ultra Creative Suite. An accessible, keyboard-first alternative to
 FL Studio — built as a professional-grade DAW architecture from day one, not
 a simplified prototype.
