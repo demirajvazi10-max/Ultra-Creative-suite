@@ -1,5 +1,7 @@
 # Ultra Studio — Accessible Photo Editor and Designer
 
+[![Ultra Studio on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-studio/about/)
+
 > Part of the Ultra Creative Suite. A photo editor, graphic design and page layout tool built around the keyboard and the screen reader from day one, with a full visual mode for mouse users alongside it.
 
 **Version 2.0.0**
