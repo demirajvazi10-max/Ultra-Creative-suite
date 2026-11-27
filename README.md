@@ -8,6 +8,8 @@ A family of creative apps for Windows — video, audio, photo, captions and more
 
 [![Ultra Video Editor on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-video-editor/about/)
 
+Also on AlternativeTo: [Ultra Audio Editor](https://alternativeto.net/software/ultra-audio-editor/about/) · [Ultra Studio](https://alternativeto.net/software/ultra-studio/about/) · [Ultra Composer](https://alternativeto.net/software/ultra-composer/about/) · [Ultra Captions](https://alternativeto.net/software/ultra-captions/about/)
+
 ---
 
 ## Download
