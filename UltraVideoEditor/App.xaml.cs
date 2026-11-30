@@ -33,6 +33,24 @@ namespace UltraVideoEditor
                         XamlTranslator.Translate(w, LanguageManager.CurrentLanguage);
                 }));
 
+            // Drop-down boxes: the Windows ComboBox keeps its own light box whatever Background
+            // is set, so the white "TextPrimary" text on it was invisible (white on white).
+            // A coercion on the Foreground property forces the system text colour on every
+            // non-editable ComboBox (box and list), whatever the XAML or code sets. A Loaded
+            // class handler is not enough: WPF only raises Loaded on elements that have their
+            // own Loaded handler, so most ComboBoxes never saw it.
+            try
+            {
+                System.Windows.Controls.Control.ForegroundProperty.OverrideMetadata(
+                    typeof(System.Windows.Controls.ComboBox),
+                    new FrameworkPropertyMetadata(System.Windows.SystemColors.ControlTextBrush,
+                        FrameworkPropertyMetadataOptions.Inherits, null,
+                        (d, value) => d is System.Windows.Controls.ComboBox cb && !cb.IsEditable
+                            ? System.Windows.SystemColors.ControlTextBrush
+                            : value));
+            }
+            catch (Exception ex) { AppLog.Error("ComboBox text colour", ex); }
+
             // v1.4: text in FFmpeg (titles, outro, subtitles) needs a font configuration
             AppPaths.EnsureFontconfig();
 

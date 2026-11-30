@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -78,10 +78,14 @@ namespace UltraVideoEditor
             // scale (a design-time-1000px-tall dialog at 2.5x won't fit any
             // monitor), the user gets scrollbars instead of silently clipped
             // content.
+            // The main window lays itself out to the window size (toolbars wrap, the timeline
+            // area stretches), so it must NOT sit in a scrolling host: with scrolling, the
+            // star-sized rows grow taller than the screen and the toolbar scrolls out of view.
+            bool fitsItself = window is MainWindow;
             var scrollHost = new ScrollViewer
             {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = fitsItself ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = fitsItself ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto,
                 Content = scaleRoot
             };
             window.Content = scrollHost;

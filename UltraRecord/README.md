@@ -1,10 +1,13 @@
 # Ultra Record
 
 Accessible multi-track audio recording — part of the [Ultra suite](https://github.com/demirajvazi10-max). Companion to Ultra Audio Editor: record each participant on their own track, then take the files into the Audio Editor for mixing.
+## Screenshots
+
+![Ultra Record main window: two tracks, each with its own input device and a Record this track switch, and the Start / Stop recording buttons](screenshots/ultra-record-1-main.png)
 
 ## What it does (v0.1 skeleton)
 
-- **Multiple tracks**, each with its own input device, recorded simultaneously — one WAV file per track.
+- **Multiple tracks**, each with its own input device, recorded simultaneously — one WAV file per track, named after the track and the date and time, so a new take never overwrites an earlier one. Ready to record right away: files go to `Music\Ultra Record` until you choose another folder.
 - **"Record this track" checkbox per track** — record only the tracks you check, without needing to remove the others from the session. The visible text and the screen-reader name are the same.
 - **Audio-based clipping feedback, not a visual meter.** Visual VU meters are inherently inaccessible. Instead, a short system beep plays the moment a track clips (rate-limited so it doesn't spam), and the track's status text updates via `AutomationProperties.LiveSetting`, so a screen reader announces "Clipping!" without needing focus on that track.
 
@@ -15,7 +18,7 @@ Accessible multi-track audio recording — part of the [Ultra suite](https://git
 
 ## Built with
 
-- [UltraAccessibleKit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit) — screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation, same as the rest of the Ultra suite.
+- UltraAccessibleKit — screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation, same as the rest of the Ultra suite.
 - [NAudio](https://github.com/naudio/NAudio) — audio capture, same library already used in Ultra Audio Editor.
 
 ## Status
@@ -24,7 +27,7 @@ Early skeleton — has not yet been built/tested locally. Build in Visual Studio
 
 ## Language
 
-The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button in the toolbar, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraRecord\language.txt`). Until you choose, the app follows the Windows display language: Serbian on a Serbian Windows, English otherwise. The "How to support" guide follows the same choice.
+The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button in the toolbar, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraRecord\language.txt`). Until you choose, the app starts in English, like the other Ultra apps. The "How to support" guide follows the same choice.
 
 ## Supporting the project
 

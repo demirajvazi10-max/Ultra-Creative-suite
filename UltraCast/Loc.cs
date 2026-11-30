@@ -8,7 +8,7 @@
 // Inside DataTemplates use {loc:T 'English text'} in XAML.
 //
 // The choice is saved in %LOCALAPPDATA%\UltraCast\language.txt. Until the user picks one,
-// the language follows Windows (Serbian Windows -> Serbian, anything else -> English).
+// the app starts in English, like every other Ultra app; Serbian is one click away.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -45,7 +45,8 @@ namespace UltraCast
                 }
             }
             catch { }
-            Serbian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "sr";
+            // No choice saved yet: English, the default of the whole Ultra family.
+            Serbian = false;
         }
 
         public static string T(string english)
@@ -83,8 +84,11 @@ namespace UltraCast
         /// <summary>The language button always shows the OTHER language, written in that language.</summary>
         public static void UpdateLanguageButton(Button b)
         {
+            // The name is just the other language's name, like the visible text; the explanation is
+            // in the help text, in the language the user is reading now - never two languages mixed.
             b.Content = Serbian ? "English" : "Srpski";
-            AutomationProperties.SetName(b, Serbian ? "Switch to English (jezik: srpski)" : "Prebaci na srpski (language: English)");
+            AutomationProperties.SetName(b, Serbian ? "English" : "Srpski");
+            AutomationProperties.SetHelpText(b, Serbian ? "Prebacuje ceo program na engleski." : "Switches the whole program to Serbian.");
         }
 
         private static string Translate(string text)
@@ -119,6 +123,9 @@ namespace UltraCast
         private static void Walk(DependencyObject o, HashSet<DependencyObject> seen)
         {
             if (!seen.Add(o)) return;
+            // The language button always shows the other language's own name ("Srpski" / "English");
+            // it must never be translated.
+            if (o is FrameworkElement fe && fe.Tag as string == "no-translate") return;
 
             Fix(o, AutomationProperties.NameProperty);
             Fix(o, AutomationProperties.HelpTextProperty);
@@ -196,6 +203,7 @@ namespace UltraCast
             ["Activity log"] = "Dnevnik aktivnosti",
             ["Choose an output folder before starting."] = "Pre početka izaberi izlazni folder.",
             ["Ready. Choose an output folder, then start recording (Ctrl+Alt+R works from any window)."] = "Spremno. Izaberi izlazni folder, pa počni snimanje (Ctrl+Alt+R radi iz bilo kog prozora).",
+            ["Ready. Start recording with the button or with Ctrl+Alt+R from any window."] = "Spremno. Počni snimanje dugmetom ili sa Ctrl+Alt+R iz bilo kog prozora.",
             ["Problem: {0}"] = "Problem: {0}",
             ["Recording. Press Ctrl+Alt+R from anywhere to stop, Ctrl+Alt+P to pause."] = "Snimam. Ctrl+Alt+R bilo gde zaustavlja snimanje, Ctrl+Alt+P pauzira.",
             ["Could not start recording: {0}  (see log: {1})"] = "Snimanje nije moglo da počne: {0}  (pogledaj dnevnik: {1})",

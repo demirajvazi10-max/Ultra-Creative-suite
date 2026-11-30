@@ -32,6 +32,12 @@ namespace UltraCaptions.ViewModels
             set => SetField(ref _statusMessage, value);
         }
 
+        /// <summary>Whisper language code ("auto", "sr", "en"...).</summary>
+        public string TranscribeLanguage { get; set; } = "auto";
+
+        /// <summary>"local" (Whisper on this computer) or "groq" (online, whisper-large-v3).</summary>
+        public string TranscribeEngine { get; set; } = "local";
+
         private bool _isBusy;
         public bool IsBusy
         {
@@ -77,7 +83,10 @@ namespace UltraCaptions.ViewModels
             StatusMessage = L.T("Transcribing with Whisper — this can take a while for longer files...");
             try
             {
-                var lines = await AITranscription.TranscribeAsync(MediaPath);
+                var progress = new Progress<string>(m => StatusMessage = m);   // raised on the UI thread
+                var lines = TranscribeEngine == "groq"
+                    ? await GroqTranscription.TranscribeAsync(MediaPath, progress, TranscribeLanguage)
+                    : await AITranscription.TranscribeAsync(MediaPath, progress, TranscribeLanguage);
                 Captions.Clear();
                 foreach (var line in lines)
                     Captions.Add(line);
@@ -94,12 +103,21 @@ namespace UltraCaptions.ViewModels
             }
         }
 
-        public void ImportSrt(string path)
+        /// <summary>Imports an .srt file, or a .txt file with or without times (see TextScriptService).</summary>
+        public void ImportFile(string path)
         {
+            bool isSrt = path.EndsWith(".srt", StringComparison.OrdinalIgnoreCase)
+                         || System.IO.File.ReadAllText(path).Contains("-->");
+            bool hadTimes = true;
+            var lines = isSrt ? SrtService.Import(path) : TextScriptService.Import(path, out hadTimes);
+
             Captions.Clear();
-            foreach (var line in SrtService.Import(path))
+            foreach (var line in lines)
                 Captions.Add(line);
-            StatusMessage = L.F("Imported {0} lines from {1}.", Captions.Count, System.IO.Path.GetFileName(path));
+            string name = System.IO.Path.GetFileName(path);
+            StatusMessage = hadTimes
+                ? L.F("Imported {0} lines from {1}.", Captions.Count, name)
+                : L.F("Imported {0} lines from {1}. They have no times yet: play the media and mark each line with [ and ].", Captions.Count, name);
         }
 
         public void ExportSrt(string path)

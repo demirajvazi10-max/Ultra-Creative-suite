@@ -73,7 +73,9 @@ namespace UltraAudioEditor.ViewModels
         private bool _isRecording; public bool IsRecording { get => _isRecording; set { _isRecording = value; OnPropertyChanged(); } }
         private double _playheadPosition; public double PlayheadPosition { get => _playheadPosition; set { _playheadPosition = value; OnPropertyChanged(); OnPropertyChanged(nameof(TimeDisplay)); } }
         public string TimeDisplay => TimeSpan.FromSeconds(PlayheadPosition).ToString(@"hh\:mm\:ss\.fff");
-        public string PlayPauseLabel => IsPlaying ? "⏸  Pauziraj" : "▶  Reprodukuj";
+        // Icon only, like the other transport buttons; the button's accessible name says "Play or pause".
+        // (The old text label was Serbian-only and did not fit the 44 px button.)
+        public string PlayPauseLabel => IsPlaying ? "⏸" : "▶";
 
         private float _masterVolume = 0.8f; public float MasterVolume { get => _masterVolume; set { _masterVolume = value; _engine.MasterVolume = value; OnPropertyChanged(); } }
         private double _zoomLevel = 1.0; public double ZoomLevel { get => _zoomLevel; set { _zoomLevel = Math.Clamp(value, 0.1, 20); OnPropertyChanged(); } }

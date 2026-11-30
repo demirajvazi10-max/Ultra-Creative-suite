@@ -134,10 +134,12 @@
         <Setter Property="CaretBrush" Value="{StaticResource BrText}"/>
     </Style>
 
-    <!-- ComboBox Style -->
+    <!-- ComboBox Style
+         The standard Windows ComboBox draws its box and its drop-down list on a light
+         background and ignores Background, so the text must be the system's dark text colour.
+         With the theme's light text the chosen value was invisible (light on light). -->
     <Style TargetType="ComboBox">
-        <Setter Property="Background" Value="{StaticResource BrBgMid}"/>
-        <Setter Property="Foreground" Value="{StaticResource BrText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BrBorder}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="6,4"/>

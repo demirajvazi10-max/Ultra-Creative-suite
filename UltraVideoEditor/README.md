@@ -1,4 +1,4 @@
-# Ultra Video Editor
+﻿# Ultra Video Editor
 
 > **Creative tools that start with the keyboard, not the mouse.**
 >
@@ -7,6 +7,11 @@
 Part of [Ultra Creative Suite](../README.md). Made by Demir Ajvazi and used daily with JAWS for Windows.
 
 ---
+## Screenshots
+
+![Ultra Video Editor main window: preview, toolbar, the timeline buttons, the clip list and the graphic timeline](screenshots/ultra-video-editor-1-main.png)
+
+![AI Video Review: findings grouped by scene (frame quality, repeated scenes) and the summary with the average score](screenshots/ultra-video-editor-2-ai-review.png)
 
 ## What is this?
 
@@ -139,6 +144,13 @@ The app checks for new versions itself (**Help → Updates**) and can download a
   - Both are written to `%LOCALAPPDATA%\UltraVideoEditor\Help` and link to each other.
   - **Fix:** the manual could not be opened in any language ("Help could not be opened"). The build treated `manual.en.html`, `manual.sr.html` and `manual.de.html` as resources for the English, Serbian and German cultures and moved them into separate satellite files, so the program did not find them; they are now built into the program itself (`WithCulture="false"`).
 - **Menu commands are read with their shortcuts:** every menu command's accessible name now ends with its shortcut, as in other Windows programs ("Open Ctrl+O"); access-key underscores and emoji are left out of the names. Two menu items showed a shortcut that belonged to another command (Import from YouTube "Ctrl+Y", which is Redo; Media providers "Ctrl+M", which adds a marker); those wrong shortcuts are removed.
+- **Screen fixes:** drop-down lists (track filter, AI video creator, video review, Pixabay search and the rest) showed white text on a white box and could not be read — they now use the system text colour; the timeline buttons wrap onto a second row instead of being cut off ("Zoom out (Ctr…"), and the main window always fits the screen (no more window-wide scrollbars that pushed the toolbar out of view); the AI video review's report no longer fills up with start-up checks (FFmpeg path, every Qwen model probed, half in Serbian) — it lists only real problems, and the status line says when Ollama and the model are ready; the Pixabay search's "Color (images only)" label is no longer cut off.
+- **AI video review is much faster:** every sampled frame is one call to the vision model (several seconds each on a typical graphics card), and a 10-minute video at the old default of one frame every 2 s meant about 300 calls plus a second full pass to read on-screen text — well over an hour. The default is now one frame every 5 s (2, 5, 10 or 15 s to choose), long videos are sampled at most 120 times (the interval grows by itself and the report says which one was used), and reading on-screen text such as lyrics is a separate option, **Read on-screen text (slower)**, off by default. Internal trace lines (temp folders, model warm-up, half of them in Serbian) no longer appear in the report.
+- **More screen fixes:** the video preview stays at the top of the window (it had moved to the middle and covered the timeline buttons); the timeline list's columns size to their content on high-DPI screens (clip names and headers were cut to "T…", "Du…"); the AI video review no longer stops at 90 % with "Format string can be only D, d, N…" (a wrong file-name format broke the frozen-frame check), and its results are fully in English ("2 frames", "score", "Serious / Noticeable / Minor", "▶ Go to") instead of half Serbian; drop-down boxes now get the readable system text colour in every window (the first fix only reached some of them).
+- **Toolbar and playback bar:** the toolbar's buttons (New, Open, Save, Undo, Redo, Cut, Copy, Paste, Delete, Accessibility, Log, Render, Auto-arrange) were drawn black on the dark bar and could not be seen — they now use the theme's text colour; the playback buttons (Seek back, Play, Seek forward, Play montage) are no longer cut off or covered by the status bar.
+- **AI video review — repeated scenes:** a scene now counts as repeated only when it comes back after something else was shown, at least 20 s later; each return is reported once, and neighbouring frames of the same returning shot are joined into one finding. Before, every similar pair of frames was listed, so a long outdoor shot produced dozens of identical "Repeated scene" lines (98 "problems" for a 10-minute film).
+- **Export only part of a project:** **File → Export selected clip (Ctrl+Alt+Shift+E)** exports just the clip selected in the list, and **File → Export between markers (Ctrl+Alt+Shift+B)** exports the stretch of the timeline between two markers (Ctrl+M) — the two around the playhead, otherwise the first two — on every track, with subtitles. Both use the normal export (Export options, resolution, effects, colour, speed); the clips are copied and trimmed for the export only, so the project itself is not changed and nothing has to be cut or deleted first.
+- **Moving between clips after a cut:** Up / Down in the clip list now really switch clips. Windows reports every arrow key as two selection changes (old clip off, new clip on), and the editor only listened to the first one, so it went on playing and cutting the previous clip — after a cut you could not get to the part below. After **Cut (Ctrl+X)** the second part is now selected straight away and loaded paused at its first frame, so playing, describing or cutting again continues from the cut point.
 - **Fixes:** a video file that holds only sound (an .mp4 without a picture) no longer stops the render — its place gets a black picture and the editor says so; 4K at 50/60 fps uses H.264 level 5.2 (NVENC refused level 5.1 above 30 fps).
 
 ## What's New in 1.4.6 (audio description that sounds human)

@@ -89,6 +89,9 @@ namespace UltraAudioEditor.Views.Controls
             nativeListView.Font = new System.Drawing.Font("Segoe UI", 10);
 
             nativeListView.SelectedIndexChanged += NativeListView_SelectedIndexChanged;
+            // The first fill happens before Windows has created the list, when columns cannot be
+            // measured yet: fit them again as soon as the list exists.
+            nativeListView.HandleCreated += (s, e) => nativeListView.BeginInvoke(new System.Action(FitColumns));
             nativeListView.KeyDown += NativeListView_KeyDown;
 
             _contextMenu = new WF.ContextMenuStrip();
@@ -587,6 +590,7 @@ namespace UltraAudioEditor.Views.Controls
             }
 
             nativeListView.EndUpdate();
+            FitColumns();
 
             if (toReselect != null) { toReselect.Selected = true; toReselect.Focused = true; toReselect.EnsureVisible(); }
             else if (nativeListView.Items.Count > 0) { nativeListView.Items[0].Selected = true; }
@@ -598,6 +602,23 @@ namespace UltraAudioEditor.Views.Controls
             }
 
             SyncSlider(); UpdateStatus();
+        }
+
+        /// <summary>
+        /// Every column as wide as its longest text and never narrower than its header, measured
+        /// by Windows itself (so display scaling is taken into account). Fixed pixel widths came
+        /// out too narrow and cut the track names and clip names off.
+        /// </summary>
+        private void FitColumns()
+        {
+            if (nativeListView.Columns.Count == 0) return;
+            nativeListView.AutoResizeColumns(WF.ColumnHeaderAutoResizeStyle.ColumnContent);
+            foreach (WF.ColumnHeader c in nativeListView.Columns)
+            {
+                int content = c.Width;
+                c.Width = -2;   // -2 = fit the header text
+                if (content > c.Width) c.Width = content;
+            }
         }
 
         public void Rebuild() => RefreshList();
@@ -703,7 +724,7 @@ namespace UltraAudioEditor.Views.Controls
             else if (_vm.SelectedClip != null)
             { var c = _vm.SelectedClip; TxtSelection.Text = string.Format(Lang.T("sel_clip"), c.Name, c.StartTime, c.Duration, c.StartTime + c.Duration); }
             else if (_vm.SelectedTrack != null)
-                TxtSelection.Text = string.Format(Lang.T("sel_track"), _vm.SelectedTrack.Name, _vm.SelectedTrack.Clips.Count, _vm.SelectedTrack.Volume);
+                TxtSelection.Text = string.Format(Lang.T(_vm.SelectedTrack.Clips.Count == 1 ? "sel_track_one" : "sel_track"), _vm.SelectedTrack.Name, _vm.SelectedTrack.Clips.Count, _vm.SelectedTrack.Volume);
             else
                 TxtSelection.Text = Lang.T("select_track_left_list");
         }

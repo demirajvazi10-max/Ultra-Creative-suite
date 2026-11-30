@@ -331,6 +331,7 @@ namespace UltraVideoEditor
                    IsColourKey(key, mods) ||   // v2.0, colour here (MainWindow.Colour.cs)
                    IsMulticamKey(key, mods) ||   // v2.0, multicam (MainWindow.Multicam.cs)
                    IsEditingKey2(key, mods) ||   // v2.0, speed ramp (MainWindow.Editing.cs)
+                   IsExportPartKey(key, mods) ||   // v2.0, export a clip / between markers (MainWindow.ExportPart.cs)
                    (key == System.Windows.Input.Key.L && mods == (C | A)) ||
                    (key == System.Windows.Input.Key.U && mods == (C | A)) ||
                    (key == System.Windows.Input.Key.Delete && mods == S) ||
@@ -351,6 +352,7 @@ namespace UltraVideoEditor
             if (HandleColourKey(key, mods)) return true;
             if (HandleMulticamKey(key, mods)) return true;
             if (HandleEditingKey2(key, mods)) return true;
+            if (HandleExportPartKey(key, mods)) return true;
             if (key == System.Windows.Input.Key.L && mods == (C | A)) { OpenLayerSettings_Click(null, null); return true; }
             if (key == System.Windows.Input.Key.U && mods == (C | A)) { DetachAudio_Click(null, null); return true; }
             if (key == System.Windows.Input.Key.Delete && mods == S) { RippleDelete_Click(null, null); return true; }

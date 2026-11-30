@@ -8,7 +8,7 @@
 // Inside DataTemplates use {loc:T 'English text'} in XAML.
 //
 // The choice is saved in %LOCALAPPDATA%\UltraCaptions\language.txt. Until the user picks one,
-// the language follows Windows (Serbian Windows -> Serbian, anything else -> English).
+// the app starts in English, like every other Ultra app; Serbian is one click away.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -45,7 +45,8 @@ namespace UltraCaptions
                 }
             }
             catch { }
-            Serbian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "sr";
+            // No choice saved yet: English, the default of the whole Ultra family.
+            Serbian = false;
         }
 
         public static string T(string english)
@@ -83,8 +84,11 @@ namespace UltraCaptions
         /// <summary>The language button always shows the OTHER language, written in that language.</summary>
         public static void UpdateLanguageButton(Button b)
         {
+            // The name is just the other language's name, like the visible text; the explanation is
+            // in the help text, in the language the user is reading now - never two languages mixed.
             b.Content = Serbian ? "English" : "Srpski";
-            AutomationProperties.SetName(b, Serbian ? "Switch to English (jezik: srpski)" : "Prebaci na srpski (language: English)");
+            AutomationProperties.SetName(b, Serbian ? "English" : "Srpski");
+            AutomationProperties.SetHelpText(b, Serbian ? "Prebacuje ceo program na engleski." : "Switches the whole program to Serbian.");
         }
 
         private static string Translate(string text)
@@ -119,6 +123,9 @@ namespace UltraCaptions
         private static void Walk(DependencyObject o, HashSet<DependencyObject> seen)
         {
             if (!seen.Add(o)) return;
+            // The language button always shows the other language's own name ("Srpski" / "English");
+            // it must never be translated.
+            if (o is FrameworkElement fe && fe.Tag as string == "no-translate") return;
 
             Fix(o, AutomationProperties.NameProperty);
             Fix(o, AutomationProperties.HelpTextProperty);
@@ -179,6 +186,44 @@ namespace UltraCaptions
             ["Transcribe media with Whisper"] = "Transkribuj medij pomoću Whisper-a",
             ["Import .srt"] = "Uvezi .srt",
             ["Import SRT file"] = "Uvezi SRT fajl",
+            ["Import .srt / .txt"] = "Uvezi .srt / .txt",
+            ["Import subtitles or text (SRT or TXT file)"] = "Uvezi titl ili tekst (SRT ili TXT fajl)",
+            ["Subtitles and text (*.srt;*.txt)|*.srt;*.txt|SubRip subtitle (*.srt)|*.srt|Text file (*.txt)|*.txt"] = "Titlovi i tekst (*.srt;*.txt)|*.srt;*.txt|SubRip titl (*.srt)|*.srt|Tekstualni fajl (*.txt)|*.txt",
+            ["Imported {0} lines from {1}. They have no times yet: play the media and mark each line with [ and ]."] = "Uvezeno {0} redova iz {1}. Još nemaju vremena: pusti medij i svaki red označi tasterima [ i ].",
+            ["Import failed: {0}"] = "Uvoz nije uspeo: {0}",
+            ["Open a media file first (Open Media...)."] = "Prvo otvori medijski fajl (Otvori medij...).",
+            ["Transcription is already running."] = "Transkripcija je već u toku.",
+            ["The media file was not found."] = "Medijski fajl nije pronađen.",
+            ["Preparing the audio..."] = "Pripremam zvuk...",
+            ["Transcribing... 0%"] = "Transkribujem... 0%",
+            ["Transcribing... {0}%"] = "Transkribujem... {0}%",
+            ["First use: downloading the speech model (about 1.1 GB, only once)..."] = "Prvo korišćenje: preuzimam model za govor (oko 1,1 GB, samo jednom)...",
+            ["Language of the speech"] = "Jezik govora",
+            ["Where to transcribe"] = "Gde da se transkribuje",
+            ["On this computer (private)"] = "Na ovom računaru (privatno)",
+            ["Groq (online, faster)"] = "Groq (onlajn, brže)",
+            ["Groq key..."] = "Groq ključ...",
+            ["Enter or change the Groq key"] = "Unesi ili promeni Groq ključ",
+            ["Groq key"] = "Groq ključ",
+            ["_Groq key:"] = "_Groq ključ:",
+            ["Save"] = "Sačuvaj",
+            ["Cancel"] = "Otkaži",
+            ["Groq key saved."] = "Groq ključ je sačuvan.",
+            ["Groq transcribes with the most accurate Whisper model in seconds. It is free: sign in at console.groq.com, open API Keys and create a key. Only the sound of the media is sent to Groq. The key is stored on this computer, encrypted for your Windows account."] = "Groq transkribuje najpreciznijim Whisper modelom za nekoliko sekundi. Besplatan je: prijavi se na console.groq.com, otvori API Keys i napravi ključ. Groq-u se šalje samo zvuk medija. Ključ se čuva na ovom računaru, šifrovan za tvoj Windows nalog.",
+            ["Enter your Groq key first (Groq key...)."] = "Prvo unesi Groq ključ (Groq ključ...).",
+            ["The recording is too long for one Groq request (about 50 minutes at most). Use local transcription for it."] = "Snimak je predugačak za jedan Groq zahtev (najviše oko 50 minuta). Za njega koristi transkripciju na računaru.",
+            ["Sending the sound to Groq and transcribing..."] = "Šaljem zvuk Groq-u i transkribujem...",
+            ["Groq did not accept the key. Check it under Groq key..."] = "Groq nije prihvatio ključ. Proveri ga pod Groq ključ...",
+            ["The file is too large for Groq."] = "Fajl je prevelik za Groq.",
+            ["Groq's free limit is used up for now. Try again a bit later, or use local transcription."] = "Besplatni Groq limit je trenutno potrošen. Probaj malo kasnije ili koristi transkripciju na računaru.",
+            ["Detect language"] = "Prepoznaj jezik",
+            ["Serbian"] = "Srpski",
+            ["Croatian"] = "Hrvatski",
+            ["Bosnian"] = "Bosanski",
+            ["English"] = "Engleski",
+            ["German"] = "Nemački",
+            ["Downloading the speech model... {0}%"] = "Preuzimam model za govor... {0}%",
+            ["Windows cannot read the sound of this file ({0}). Try an MP4, MP3, M4A or WAV file."] = "Windows ne može da pročita zvuk ovog fajla ({0}). Probaj MP4, MP3, M4A ili WAV fajl.",
             ["Export .srt"] = "Izvezi .srt",
             ["Export SRT file"] = "Izvezi SRT fajl",
             ["New Line (Ctrl+N)"] = "Novi red (Ctrl+N)",

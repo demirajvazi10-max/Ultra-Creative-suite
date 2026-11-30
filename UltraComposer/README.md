@@ -5,6 +5,9 @@
 Part of the Ultra Creative Suite. An accessible, keyboard-first alternative to
 FL Studio — built as a professional-grade DAW architecture from day one, not
 a simplified prototype.
+## Screenshots
+
+![Ultra Composer instrument bank: the list of instruments and their settings](screenshots/ultra-composer-1-instrument-bank.png)
 
 ## Author
 

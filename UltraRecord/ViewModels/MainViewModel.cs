@@ -27,14 +27,16 @@ namespace UltraRecord.ViewModels
             set => SetField(ref _isRecording, value);
         }
 
-        private string _outputFolder = "";
+        // Ready to record at once: Music\Ultra Record, until the user picks another folder.
+        private string _outputFolder = System.IO.Path.Combine(
+            System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyMusic), "Ultra Record");
         public string OutputFolder
         {
             get => _outputFolder;
             set => SetField(ref _outputFolder, value);
         }
 
-        private string _statusMessage = L.T("Ready. Add at least one track and choose an output folder to begin.");
+        private string _statusMessage = L.T("Ready. Add tracks if you need more, then start recording.");
         public string StatusMessage
         {
             get => _statusMessage;

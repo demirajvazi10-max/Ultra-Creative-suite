@@ -488,6 +488,7 @@ namespace UltraAudioEditor.Localization
             ["status_summary"] = ("{0}  |  Tracks: {1}  |  Files: {2}  |  Total: {3}", "{0}  |  Trake: {1}  |  Fajlova: {2}  |  Ukupno: {3}"),
             ["sel_clip"] = ("Clip: {0}  |  Start: {1:F3}s  |  Dur: {2:F3}s  |  End: {3:F3}s", "Klip: {0}  |  Poc: {1:F3}s  |  Tra: {2:F3}s  |  Kraj: {3:F3}s"),
             ["sel_track"] = ("Track: {0}  |  {1} files  |  Vol: {2:P0}", "Traka: {0}  |  {1} fajlova  |  Vol: {2:P0}"),
+            ["sel_track_one"] = ("Track: {0}  |  1 file  |  Vol: {2:P0}", "Traka: {0}  |  1 fajl  |  Vol: {2:P0}"),
             ["select_track_left_list"] = ("Select a track from the left list.", "Odaberite traku sa lijeve liste."),
             ["fx_enter_number"] = ("{0}, enter a number from {1} to {2}", "{0}, unesi broj od {1} do {2}"),
             ["fx_reset"] = ("Reset to default", "Resetuj na default"),
@@ -540,7 +541,21 @@ namespace UltraAudioEditor.Localization
                 res["L_" + kvp.Key] = Current == "sr" ? kvp.Value.sr : kvp.Value.en;
             foreach (var kvp in Pro)     // Lang.Pro.cs — najveća prednost
                 res["L_" + kvp.Key] = Current == "sr" ? kvp.Value.sr : kvp.Value.en;
+
+            // LN_kljuc = isti tekst BEZ oznake prečice ("_"). Za dugmad koja dele tekst sa menijem
+            // (npr. efekti): dugme ne treba da prikaže "_Equalizer", a ne sme ni da dobije svoju
+            // Alt prečicu, jer bi se sudarila sa menijima (Alt+E = Edit).
+            var keys = new List<object>();
+            foreach (var k0 in res.Keys) keys.Add(k0);
+            foreach (var key in keys)
+                if (key is string k && k.StartsWith("L_") && res[k] is string text)
+                    res["LN_" + k.Substring(2)] = NoAccessKey(text);
         }
+
+        /// <summary>Uklanja oznaku prečice "_" iz teksta; "__" ostaje kao prava donja crta.</summary>
+        public static string NoAccessKey(string text) =>
+            string.IsNullOrEmpty(text) ? text
+                : text.Replace("__", "\u0001").Replace("_", "").Replace("\u0001", "_");
 
         public static void SetLanguage(string code, bool persist = true)
         {

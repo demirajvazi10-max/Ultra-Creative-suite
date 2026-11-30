@@ -157,6 +157,28 @@ namespace UltraStudio
 
         private bool _listsInitialized;
 
+        /// <summary>
+        /// Every column as wide as its longest text and never narrower than its header, measured by
+        /// Windows itself (so display scaling is taken into account). The fixed pixel widths came out
+        /// too narrow and cut names such as "Temperature" and the layer columns off on screen.
+        /// </summary>
+        private static void FitColumns(WF.ListView list)
+        {
+            if (list.Columns.Count == 0) return;
+            if (!list.IsHandleCreated)
+            {
+                list.HandleCreated += (s, e) => list.BeginInvoke(new Action(() => FitColumns(list)));
+                return;
+            }
+            list.AutoResizeColumns(WF.ColumnHeaderAutoResizeStyle.ColumnContent);
+            foreach (WF.ColumnHeader c in list.Columns)
+            {
+                int content = c.Width;
+                c.Width = -2;   // -2 = fit the header text
+                if (content > c.Width) c.Width = content;
+            }
+        }
+
         private void SetupNativeList()
         {
             nativeAdjustList.Columns.Clear();
@@ -197,6 +219,7 @@ namespace UltraStudio
                     nativeAdjustList.Items.Add(new WF.ListViewItem(new[] { Lang.T(row.Key), row.ValueText(_project) }) { Tag = row });
             }
             nativeAdjustList.EndUpdate();
+            FitColumns(nativeAdjustList);
             if (nativeAdjustList.Items.Count > 0 && nativeAdjustList.SelectedIndices.Count == 0)
             {
                 var item = nativeAdjustList.Items[Math.Min(selectedIndex, nativeAdjustList.Items.Count - 1)];
@@ -214,7 +237,7 @@ namespace UltraStudio
                 var container = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
                 if (row.IsBoolean)
                 {
-                    var check = new CheckBox { Content = Lang.T(row.Key), Foreground = (System.Windows.Media.Brush)Resources["BrText"], FontSize = 13 };
+                    var check = new CheckBox { Content = Lang.T(row.Key), Foreground = (System.Windows.Media.Brush)FindResource("BrText"), FontSize = 13 };
                     check.Checked += (_, __) => { if (_syncingVisualPanel) return; SetBoolRow(row, true); };
                     check.Unchecked += (_, __) => { if (_syncingVisualPanel) return; SetBoolRow(row, false); };
                     _checkByRow[row] = check;
@@ -225,8 +248,8 @@ namespace UltraStudio
                     var header = new Grid();
                     header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    var label = new TextBlock { Text = Lang.T(row.Key), Foreground = (System.Windows.Media.Brush)Resources["BrText"], FontSize = 13 };
-                    var valueLabel = new TextBlock { Foreground = (System.Windows.Media.Brush)Resources["BrTextSec"], FontSize = 12 };
+                    var label = new TextBlock { Text = Lang.T(row.Key), Foreground = (System.Windows.Media.Brush)FindResource("BrText"), FontSize = 13 };
+                    var valueLabel = new TextBlock { Foreground = (System.Windows.Media.Brush)FindResource("BrTextSec"), FontSize = 12 };
                     Grid.SetColumn(label, 0); Grid.SetColumn(valueLabel, 1);
                     header.Children.Add(label); header.Children.Add(valueLabel);
                     container.Children.Add(header);
@@ -291,8 +314,8 @@ namespace UltraStudio
         private void SetVisualMode()
         {
             _isVisualMode = true;
-            BtnVisualMode.Style = (Style)Resources["AIButton"];
-            BtnJawsMode.Style = (Style)Resources["StdButton"];
+            BtnVisualMode.Style = (Style)FindResource("AIButton");
+            BtnJawsMode.Style = (Style)FindResource("StdButton");
             SyncVisualPanelFromProject();
             wfhAdjustments.Visibility = Visibility.Collapsed;
             VisualAdjustPanel.Visibility = Visibility.Visible;
@@ -305,8 +328,8 @@ namespace UltraStudio
         private void SetJawsMode()
         {
             _isVisualMode = false;
-            BtnVisualMode.Style = (Style)Resources["StdButton"];
-            BtnJawsMode.Style = (Style)Resources["AIButton"];
+            BtnVisualMode.Style = (Style)FindResource("StdButton");
+            BtnJawsMode.Style = (Style)FindResource("AIButton");
             RefreshList();
             VisualAdjustPanel.Visibility = Visibility.Collapsed;
             wfhAdjustments.Visibility = Visibility.Visible;
@@ -411,6 +434,7 @@ namespace UltraStudio
                     }) { Tag = layer });
                 }
                 nativeLayerList.EndUpdate();
+                FitColumns(nativeLayerList);
 
                 if (_selectedLayer != null && !_project.Layers.Contains(_selectedLayer)) _selectedLayer = null;
                 if (_selectedLayer == null && _project.Layers.Count > 0) _selectedLayer = _project.Layers[^1];
@@ -453,8 +477,8 @@ namespace UltraStudio
                 var layer = _project.Layers[i];
                 var border = new Border
                 {
-                    BorderBrush = (System.Windows.Media.Brush)Resources["BrBorder"], BorderThickness = new Thickness(1),
-                    Background = (System.Windows.Media.Brush)Resources["BrBgPanel"], Margin = new Thickness(0, 0, 0, 8),
+                    BorderBrush = (System.Windows.Media.Brush)FindResource("BrBorder"), BorderThickness = new Thickness(1),
+                    Background = (System.Windows.Media.Brush)FindResource("BrBgPanel"), Margin = new Thickness(0, 0, 0, 8),
                     Padding = new Thickness(8), Cursor = Cursors.Hand
                 };
                 var stack = new StackPanel();
@@ -464,7 +488,7 @@ namespace UltraStudio
                 var nameLbl = new TextBlock
                 {
                     Text = $"{layer.Name} ({Lang.T(layer.TypeLabelKey)})",
-                    Foreground = (System.Windows.Media.Brush)Resources["BrText"], FontSize = 12, FontWeight = FontWeights.Bold
+                    Foreground = (System.Windows.Media.Brush)FindResource("BrText"), FontSize = 12, FontWeight = FontWeights.Bold
                 };
                 var visCheck = new CheckBox { IsChecked = layer.Visible, VerticalAlignment = VerticalAlignment.Center, Content = Lang.T("layer_field_visible") };
                 visCheck.Checked += (_, __) => { if (layer.Visible) return; Checkpoint(Lang.T("hist_visibility")); layer.Visible = true; RefreshLayersUi(); };
@@ -480,7 +504,7 @@ namespace UltraStudio
 
                 var editBtn = new Button
                 {
-                    Content = Lang.T("btn_layer_properties"), Style = (Style)Resources["StdButton"],
+                    Content = Lang.T("btn_layer_properties"), Style = (Style)FindResource("StdButton"),
                     HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0)
                 };
                 editBtn.Click += (_, __) => { _selectedLayer = layer; OpenLayerProperties(layer); };

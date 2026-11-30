@@ -1,18 +1,21 @@
 # Ultra Studio — Accessible Photo Editor and Designer
 
-[![Ultra Studio on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-studio/about/)
-
 > Part of the Ultra Creative Suite. A photo editor, graphic design and page layout tool built around the keyboard and the screen reader from day one, with a full visual mode for mouse users alongside it.
 
 **Version 2.0.0**
 
 ---
+## Screenshots
+
+![Ultra Studio in JAWS mode: the photo, the adjustments as an accessible table and an AI description of the picture](screenshots/ultra-studio-1-jaws-mode.png)
+
+![Ultra Studio in visual mode: labelled sliders for exposure, brightness and the other adjustments, with the AI description](screenshots/ultra-studio-2-visual-mode-ai.png)
 
 ## What is this?
 
 Ultra Studio is a WPF desktop application (.NET 8) for editing photos and making simple graphic designs — social media posts, thumbnails, posters, flyers — usable equally well by blind and sighted users. Version 2.0 takes the everyday Photoshop toolset (selections, crop and resize, adjustments and looks, filters, retouching, background removal, layers with blend modes and styles) and makes every part of it work from the keyboard, with spoken feedback for everything that happens. It also lays out multi-page documents — brochures, booklets, books — with text frames, page numbers and PDF export, and includes Serbian typography and script tools for proofreading.
 
-- **JAWS Mode**: adjustments and layers live in native, keyboard-navigable Win32 lists. Left/Right arrows change a value, Enter types an exact number, Delete resets it.
+- **JAWS Mode**: adjustments and layers live in native, keyboard-navigable Win32 lists. Left/Right arrows change a value, Enter types an exact number, Delete resets it. List columns size themselves to their content, so names and values are never cut off.
 - **Visual Mode**: the same adjustments as mouse-friendly sliders; click a layer on the preview to select it and drag it; drag on the photo to make a selection. Toggle with **Alt+W**.
 - **Startup mode is auto-detected** (JAWS, NVDA, Narrator → JAWS Mode, otherwise Visual Mode).
 - Both modes edit the same project — two views onto the same data.

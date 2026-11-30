@@ -244,6 +244,17 @@ namespace UltraAudioEditor.Views
         }
 
         private void BtnVisualMode_Click(object sender, RoutedEventArgs e) => SetVisualMode();
+
+        // See the TabControl in MainWindow.xaml: select the clicked tab even when the focus
+        // could not leave the native track list.
+        private void TabItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is TabItem tab && !tab.IsSelected)
+            {
+                tab.IsSelected = true;
+                tab.Focus();
+            }
+        }
         private void BtnJawsMode_Click(object sender, RoutedEventArgs e) => SetJawsMode();
 
         private void SetVisualMode()

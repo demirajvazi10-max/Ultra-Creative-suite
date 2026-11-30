@@ -1,7 +1,5 @@
 # 🎵 Ultra Audio Editor
 
-[![Ultra Audio Editor on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-audio-editor/about/)
-
 **A Windows audio editor with full screen reader accessibility.**  
 Built from the ground up so blind and sighted users have equal access to every feature.
 
@@ -9,6 +7,13 @@ Built from the ground up so blind and sighted users have equal access to every f
 > This tool lives in the `UltraAudioEditor` folder of the [Ultra Creative Suite](../README.md) repository and shares its [GPL-3.0 license](../LICENSE).
 
 ---
+## Screenshots
+
+![Ultra Audio Editor in visual mode: tracks with waveforms, the transport and the effects toolbar](screenshots/ultra-audio-editor-1-visual-mode.png)
+
+![The same project in JAWS mode: tracks as an accessible list with columns](screenshots/ultra-audio-editor-2-jaws-mode.png)
+
+![The AI Functions tab: choice of AI provider, transcription language, noise-removal level and tools such as speech transcription, denoise, SmartCut, vocal separation, EQ recommendations and auto level](screenshots/ultra-audio-editor-3-ai-functions.png)
 
 ## Why This Exists
 
@@ -106,6 +111,9 @@ Track **volume, pan, mute and solo** are live too: no need to stop and play agai
 - Complete Tab order; mouse is never required for any function
 - **Diagnostic log** (Ctrl+Shift+L) — `%APPDATA%\UltraAudioEditor\debug.log`, useful for bug reports
 - Visual mode shows markers (numbered yellow lines) and the correct part of the waveform for every cut clip
+- The whole interface follows the chosen language (English or Serbian), including the toolbar, the AI tab buttons and the status bar
+- The columns of the JAWS-mode list size themselves to their content, so track and clip names are never cut off on screen
+- Drop-down lists (transcription language, noise level, export format) always show the chosen value, and a choice made there really reaches the AI functions
 
 ---
 

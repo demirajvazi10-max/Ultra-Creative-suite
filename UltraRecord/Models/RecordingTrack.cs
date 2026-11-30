@@ -65,7 +65,11 @@ namespace UltraRecord.Models
 
         public void StartRecording(string outputFolder)
         {
-            OutputFilePath = Path.Combine(outputFolder, SanitizeFileName(Name) + ".wav");
+            // The folder may not exist yet (e.g. the default Music\Ultra Record), and every take gets
+            // its own file: with only the track name, the next recording silently overwrote the last one.
+            Directory.CreateDirectory(outputFolder);
+            string stamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+            OutputFilePath = Path.Combine(outputFolder, SanitizeFileName(Name) + "_" + stamp + ".wav");
 
             _waveIn = new WaveInEvent
             {

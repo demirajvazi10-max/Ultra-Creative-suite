@@ -1,6 +1,9 @@
 # Ultra Player
 
 An accessible podcast/audiobook player — part of the [Ultra suite](https://github.com/demirajvazi10-max). Built because mainstream players (Spotify, Audible, and others) have real, reported problems with screen readers — custom UI controls with missing labels, hard-to-reach playback controls.
+## Screenshots
+
+![Ultra Player main window: the playlist, Previous / Pause / Stop / Next, the position slider, playback speed and the sleep timer](screenshots/ultra-player-1-main.png)
 
 ## What it does (v0.1 skeleton)
 
@@ -32,7 +35,7 @@ Arrow keys behave normally (list/combo navigation) while focus is on the playlis
 
 ## Built with
 
-Uses [UltraAccessibleKit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit) for screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation — same shared accessibility layer as the rest of the Ultra suite.
+Uses UltraAccessibleKit for screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation — same shared accessibility layer as the rest of the Ultra suite.
 
 ## Status
 
@@ -40,7 +43,7 @@ Early skeleton — has not yet been built/tested locally. Build in Visual Studio
 
 ## Language
 
-The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button in the toolbar, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraPlayer\language.txt`). Until you choose, the app follows the Windows display language: Serbian on a Serbian Windows, English otherwise. The "How to support" guide follows the same choice.
+The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button in the toolbar, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraPlayer\language.txt`). Until you choose, the app starts in English, like the other Ultra apps. The "How to support" guide follows the same choice.
 
 ## Supporting the project
 

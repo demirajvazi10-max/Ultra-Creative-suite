@@ -257,11 +257,11 @@
         <ToolBar Grid.Row="1" Background="{StaticResource BrBgPanel}" Band="0"
                  AutomationProperties.Name="{DynamicResource L_acc_toolbar}">
             <Button Command="{Binding NewProjectCommand}" ToolTip="{DynamicResource L_tt_new_project}"
-                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_new_project}">Novi</Button>
+                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_new_project}" Content="{DynamicResource L_tb_new}"/>
             <Button Command="{Binding ImportAudioCommand}" ToolTip="{DynamicResource L_tt_import}"
-                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_import}">Uvezi</Button>
+                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_import}" Content="{DynamicResource L_tb_import}"/>
             <Button Command="{Binding ExportCommand}" ToolTip="{DynamicResource L_tt_export}"
-                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_export_audio}">Izvezi</Button>
+                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_export_audio}" Content="{DynamicResource L_tb_export}"/>
             <Separator/>
             <Button Command="{Binding UndoCommand}" ToolTip="{DynamicResource L_tt_undo}"
                     Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_undo}">↩ Undo</Button>
@@ -269,7 +269,7 @@
                     Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_redo}">↪ Redo</Button>
             <Separator/>
             <Button Command="{Binding NormalizeCommand}" ToolTip="{DynamicResource L_tt_normalize}"
-                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_normalize_track}">Normalizuj</Button>
+                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_normalize_track}" Content="{DynamicResource L_tb_normalize}"/>
             <Button Command="{Binding FadeInCommand}" ToolTip="{DynamicResource L_tt_fade_in}"
                     Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_fade_in}">Fade In</Button>
             <Button Command="{Binding FadeOutCommand}" ToolTip="{DynamicResource L_tt_fade_out}"
@@ -289,7 +289,7 @@
                     Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_zoom_fit_all}">Fit</Button>
             <Separator/>
             <Button Command="{Binding AddTrackCommand}" ToolTip="{DynamicResource L_tt_new_track}"
-                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_add_track}">+ Traka</Button>
+                    Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_acc_add_track}" Content="{DynamicResource L_tb_add_track}"/>
             <Separator/>
             <Button Command="{Binding SplitAtPlayheadCommand}" ToolTip="{DynamicResource L_menu_split}"
                     Style="{StaticResource StdButton}" AutomationProperties.Name="{DynamicResource L_menu_split}"
@@ -527,6 +527,14 @@
                 <TabControl Background="{StaticResource BrBgPanel}"
                             Foreground="{StaticResource BrText}"
                             AutomationProperties.Name="{DynamicResource L_acc_right_panel}">
+                    <!-- A mouse click must always switch the tab. While the keyboard focus is inside the
+                         native track list (WindowsFormsHost), WPF could not move the focus to the tab,
+                         and then the click did nothing. -->
+                    <TabControl.Resources>
+                        <Style TargetType="TabItem">
+                            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown"/>
+                        </Style>
+                    </TabControl.Resources>
                     <TabItem Header="{DynamicResource L_effects_header}" AutomationProperties.Name="{DynamicResource L_acc_tab_effects}">
                         <StackPanel Margin="8">
                             <TextBlock Text="{DynamicResource L_fx_panel_hint}" TextWrapping="Wrap" FontSize="11"
@@ -534,32 +542,32 @@
                             <TextBlock FontSize="12" FontWeight="Medium" Foreground="{StaticResource BrText}" Margin="0,0,0,8"
                                        Text="{Binding SelectedTrack.Name, Mode=OneWay, FallbackValue=—}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="Equalizer" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_eq}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_eq}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_eq}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_eq}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="Reverb" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_reverb}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_reverb}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_reverb}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_reverb}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="Delay" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_delay}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_delay}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_delay}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_delay}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="Compressor" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_comp}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_comp}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_comp}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_comp}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="NoiseGate" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_gate}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_gate}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_gate}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_gate}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="BassBoost" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_bass}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_bass}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_bass}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_bass}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="PitchShift" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_pitch}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_pitch}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_pitch}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_pitch}"/>
                             <Button Command="{Binding OpenEffectCommand}" CommandParameter="Chorus" Style="{StaticResource StdButton}"
-                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource L_fxm_chorus}"
-                                    AutomationProperties.Name="{DynamicResource L_fxm_chorus}"/>
+                                    Margin="0,0,0,4" HorizontalAlignment="Stretch" Content="{DynamicResource LN_fxm_chorus}"
+                                    AutomationProperties.Name="{DynamicResource LN_fxm_chorus}"/>
                             <Button Command="{Binding DisableAllEffectsCommand}" Style="{StaticResource StdButton}"
-                                    Margin="0,8,0,0" HorizontalAlignment="Stretch" Content="{DynamicResource L_menu_fx_all_off}"
-                                    AutomationProperties.Name="{DynamicResource L_menu_fx_all_off}"/>
+                                    Margin="0,8,0,0" HorizontalAlignment="Stretch" Content="{DynamicResource LN_menu_fx_all_off}"
+                                    AutomationProperties.Name="{DynamicResource LN_menu_fx_all_off}"/>
                         </StackPanel>
                     </TabItem>
                     <TabItem Header="{DynamicResource L_ai_panel_header}" AutomationProperties.Name="{DynamicResource L_acc_tab_ai}">
@@ -602,18 +610,21 @@
                                            Text="{DynamicResource L_groq_quota}"/>
                                 <Separator Margin="0,4,0,8" Background="{StaticResource BrBorder}"/>
                                 <Label Content="{DynamicResource L_transcription_lang}" AutomationProperties.Name="{DynamicResource L_acc_lang_select}"/>
-                                <ComboBox SelectedItem="{Binding SelectedLanguage}" AutomationProperties.Name="{DynamicResource L_acc_transcription_lang}">
-                                    <ComboBoxItem>Srpski</ComboBoxItem>
-                                    <ComboBoxItem>Engleski</ComboBoxItem>
-                                    <ComboBoxItem>Njemacki</ComboBoxItem>
-                                    <ComboBoxItem>Francuski</ComboBoxItem>
-                                    <ComboBoxItem>Auto-detect</ComboBoxItem>
+                                <!-- Tag = the value the AI functions receive (unchanged); Content = translated name.
+                                     SelectedValuePath="Tag": earlier SelectedItem (a ComboBoxItem) was bound to a
+                                     string property, so nothing was ever shown as chosen and a choice never arrived. -->
+                                <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding SelectedLanguage}" AutomationProperties.Name="{DynamicResource L_acc_transcription_lang}">
+                                    <ComboBoxItem Tag="Srpski" Content="{DynamicResource L_lang_item_sr}"/>
+                                    <ComboBoxItem Tag="Engleski" Content="{DynamicResource L_lang_item_en}"/>
+                                    <ComboBoxItem Tag="Njemacki" Content="{DynamicResource L_lang_item_de}"/>
+                                    <ComboBoxItem Tag="Francuski" Content="{DynamicResource L_lang_item_fr}"/>
+                                    <ComboBoxItem Tag="Auto-detect" Content="{DynamicResource L_lang_item_auto}"/>
                                 </ComboBox>
                                 <Label Content="{DynamicResource L_noise_level}" Margin="0,6,0,0"/>
-                                <ComboBox SelectedItem="{Binding SelectedNoiseLevel}" AutomationProperties.Name="{DynamicResource L_acc_noise_level}">
-                                    <ComboBoxItem>Blag</ComboBoxItem>
-                                    <ComboBoxItem>Srednji</ComboBoxItem>
-                                    <ComboBoxItem>Agresivan</ComboBoxItem>
+                                <ComboBox SelectedValuePath="Tag" SelectedValue="{Binding SelectedNoiseLevel}" AutomationProperties.Name="{DynamicResource L_acc_noise_level}">
+                                    <ComboBoxItem Tag="Blag" Content="{DynamicResource L_noise_item_mild}"/>
+                                    <ComboBoxItem Tag="Srednji" Content="{DynamicResource L_noise_item_medium}"/>
+                                    <ComboBoxItem Tag="Agresivan" Content="{DynamicResource L_noise_item_strong}"/>
                                 </ComboBox>
                                 <Label Content="{DynamicResource L_silence_threshold}" Margin="0,6,0,0"/>
                                 <StackPanel Orientation="Horizontal">
@@ -624,14 +635,14 @@
                                     </TextBlock>
                                 </StackPanel>
                                 <Separator Margin="0,8" Background="{StaticResource BrBorder}"/>
-                                <Button Command="{Binding AiTranscribeCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_transcribe}">Transkripcija govora</Button>
-                                <Button Command="{Binding AiNoiseRemoveCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_noise}">Ukloni sum (Denoise)</Button>
-                                <Button Command="{Binding AiSmartCutCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_smartcut}">SmartCut (detekcija tisine)</Button>
-                                <Button Command="{Binding AiVocalSepCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_vocalsep_short}">Vocal Separator (savjeti)</Button>
-                                <Button Command="{Binding AiVocalMixCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_vocalmix_short}">Glas na Instrumental (mix)</Button>
-                                <Button Command="{Binding AiEqRecommendCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_eq}">EQ Preporuke (odabrana traka)</Button>
-                                <Button Command="{Binding AiAutoLevelCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_autolevel}">Auto Level (LUFS analiza)</Button>
-                                <Button Command="{Binding AiDescribeCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_describe}">Opis projekta (pristupacnost)</Button>
+                                <Button Command="{Binding AiTranscribeCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_transcribe}" Content="{DynamicResource L_ai_btn_transcribe}"/>
+                                <Button Command="{Binding AiNoiseRemoveCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_noise}" Content="{DynamicResource L_ai_btn_noise}"/>
+                                <Button Command="{Binding AiSmartCutCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_smartcut}" Content="{DynamicResource L_ai_btn_smartcut}"/>
+                                <Button Command="{Binding AiVocalSepCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_vocalsep_short}" Content="{DynamicResource L_ai_btn_vocalsep}"/>
+                                <Button Command="{Binding AiVocalMixCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_vocalmix_short}" Content="{DynamicResource L_ai_btn_vocalmix}"/>
+                                <Button Command="{Binding AiEqRecommendCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_eq}" Content="{DynamicResource L_ai_btn_eq}"/>
+                                <Button Command="{Binding AiAutoLevelCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_autolevel}" Content="{DynamicResource L_ai_btn_autolevel}"/>
+                                <Button Command="{Binding AiDescribeCommand}" Style="{StaticResource AIButton}" Margin="0,0,0,4" HorizontalAlignment="Stretch" AutomationProperties.Name="{DynamicResource L_acc_ai_describe}" Content="{DynamicResource L_ai_btn_describe}"/>
                                 <Separator Margin="0,8" Background="{StaticResource BrBorder}"/>
                                 <TextBlock Text="{DynamicResource L_ai_progress}" FontSize="10" Foreground="{StaticResource BrTextMuted}" Margin="0,0,0,2"/>
                                 <ProgressBar Height="8" Value="{Binding AiProgress, Mode=OneWay}" Maximum="100"
@@ -664,7 +675,7 @@
                                        Foreground="{StaticResource BrTextSec}" Margin="0,8,0,0"/>
                             <Button Command="{Binding ExportCommand}" Style="{StaticResource AIButton}"
                                     Margin="0,16,0,0" HorizontalAlignment="Stretch" Height="36"
-                                    AutomationProperties.Name="{DynamicResource L_acc_start_export}">Izvezi audio</Button>
+                                    AutomationProperties.Name="{DynamicResource L_acc_start_export}" Content="{DynamicResource L_tb_export_audio}"/>
                         </StackPanel>
                     </TabItem>
                 </TabControl>
@@ -683,7 +694,7 @@
             <Separator/>
             <StatusBarItem>
                 <TextBlock Foreground="{StaticResource BrTextSec}" FontSize="11">
-                    <TextBlock.Text><Binding Path="Project.Tracks.Count" StringFormat="{}{0} traka" Mode="OneWay"/></TextBlock.Text>
+                    <Run Text="{Binding Project.Tracks.Count, Mode=OneWay}"/> <Run Text="{DynamicResource L_sb_tracks}"/>
                 </TextBlock>
             </StatusBarItem>
             <Separator/>

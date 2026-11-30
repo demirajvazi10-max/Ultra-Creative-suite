@@ -8,7 +8,7 @@
 // Inside DataTemplates use {loc:T 'English text'} in XAML.
 //
 // The choice is saved in %LOCALAPPDATA%\UltraPlayer\language.txt. Until the user picks one,
-// the language follows Windows (Serbian Windows -> Serbian, anything else -> English).
+// the app starts in English, like every other Ultra app; Serbian is one click away.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -45,7 +45,8 @@ namespace UltraPlayer
                 }
             }
             catch { }
-            Serbian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "sr";
+            // No choice saved yet: English, the default of the whole Ultra family.
+            Serbian = false;
         }
 
         public static string T(string english)
@@ -84,7 +85,10 @@ namespace UltraPlayer
         public static void UpdateLanguageButton(Button b)
         {
             b.Content = Serbian ? "English" : "Srpski";
-            AutomationProperties.SetName(b, Serbian ? "Switch to English (jezik: srpski)" : "Prebaci na srpski (language: English)");
+            // The name is just the other language's name, like the visible text; the explanation is
+            // in the help text, in the language the user is reading now - never two languages mixed.
+            AutomationProperties.SetName(b, Serbian ? "English" : "Srpski");
+            AutomationProperties.SetHelpText(b, Serbian ? "Prebacuje ceo program na engleski." : "Switches the whole program to Serbian.");
         }
 
         private static string Translate(string text)
@@ -119,6 +123,9 @@ namespace UltraPlayer
         private static void Walk(DependencyObject o, HashSet<DependencyObject> seen)
         {
             if (!seen.Add(o)) return;
+            // The language button always shows the other language's own name ("Srpski" / "English");
+            // it must never be translated.
+            if (o is FrameworkElement fe && fe.Tag as string == "no-translate") return;
 
             Fix(o, AutomationProperties.NameProperty);
             Fix(o, AutomationProperties.HelpTextProperty);

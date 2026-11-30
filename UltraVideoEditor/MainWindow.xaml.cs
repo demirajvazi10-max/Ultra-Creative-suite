@@ -2201,6 +2201,10 @@ namespace UltraVideoEditor
                 UpdateTimelineDisplay();
                 LogMessage(string.Format(L("clip_cut_at"), FormatTime(cutPosition)), true);
                 PlayBeep();
+                // Carry on from the cut: part 2 is selected and loaded (paused at its first frame),
+                // so the arrow keys, Play and the next cut all work on it straight away.
+                SelectClipInList(secondPart);
+                PlaySelectedItem(secondPart, 0, startPaused: true);
             }
             else
             {
@@ -4598,7 +4602,14 @@ namespace UltraVideoEditor
 
         private async void FinalRender_Click(object sender, RoutedEventArgs e)
         {
-            if (timelineItems.Count == 0)
+            // v2.0: "Export selected clip" / "Export between markers" pass a trimmed copy of
+            // part of the project; a normal export renders the whole timeline.
+            var renderItems = _renderItemsOverride ?? timelineItems;
+            var subtitlesOverride = _renderSubtitlesOverride;
+            string defaultName = _renderDefaultName ?? "video";
+            _renderItemsOverride = null; _renderSubtitlesOverride = null; _renderDefaultName = null;
+
+            if (renderItems.Count == 0)
             {
                 LogMessage(L("msg_no_clips_to_render"), true);
                 return;
@@ -4618,10 +4629,10 @@ namespace UltraVideoEditor
             // v1.4: "Export audio only" (Export options) now really exports just the audio
             if (currentExportSettings?.ExportAudioOnly == true)
             {
-                var audioDialog = new WpfSaveFileDialog { Filter = L("lx_filter_mp3") + "|*.mp3|" + L("lx_filter_wav") + "|*.wav", DefaultExt = "mp3", FileName = "audio.mp3" };
+                var audioDialog = new WpfSaveFileDialog { Filter = L("lx_filter_mp3") + "|*.mp3|" + L("lx_filter_wav") + "|*.wav", DefaultExt = "mp3", FileName = defaultName + ".mp3" };
                 if (audioDialog.ShowDialog() != true) return;
                 LogMessage(L("msg_exporting_audio_only"), true);
-                bool audioOk = await ExportHelpers.ExportAudioOnlyAsync(timelineItems, audioDialog.FileName, CancellationToken.None);
+                bool audioOk = await ExportHelpers.ExportAudioOnlyAsync(renderItems, audioDialog.FileName, CancellationToken.None);
                 LogMessage(audioOk ? LF("lx_audio_exported", audioDialog.FileName) : L("lx_audio_export_failed"), true);
                 if (audioOk) PlayBeep();
                 return;
@@ -4635,7 +4646,7 @@ namespace UltraVideoEditor
                 Filter = "MP4 video|*.mp4|MOV video (ProRes, DNxHR)|*.mov|WebM video|*.webm|AVI video|*.avi|MKV video (FFV1 lossless)|*.mkv",
                 FilterIndex = defExt switch { "mov" => 2, "webm" => 3, "avi" => 4, "mkv" => 5, _ => 1 },
                 DefaultExt = defExt,
-                FileName = "video." + defExt
+                FileName = defaultName + "." + defExt
             };
 
             if (saveDialog.ShowDialog() != true) return;
@@ -4706,7 +4717,7 @@ namespace UltraVideoEditor
                     });
                 });
 
-                var renderSubtitles = subtitles.ToList();
+                var renderSubtitles = subtitlesOverride ?? subtitles.ToList();
                 bool enableSubtitles = chkEnableSubtitles?.IsChecked == true;
 
                 // BEAT-SYNC: proslijedi BeatInfo ako je AIVideoCreator generisao analizu
@@ -4720,7 +4731,7 @@ namespace UltraVideoEditor
                 catch (Exception swallowed) { AppLog.Error("Reading beat info from the AI creator", swallowed); }   // v1.4: was silent
 
                 await _renderEngine.RenderSimpleAsync(
-                    timelineItems,
+                    renderItems,
                     outputPath,
                     format,
                     renderProgress,
@@ -6497,17 +6508,21 @@ namespace UltraVideoEditor
 
         private void NativeListView_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (_selectionProcessing) return;
-
-            _selectionProcessing = true;
-            _selectionDebounceTimer.Stop();
-            _selectionDebounceTimer.Start();
-
+            // The clip to play is ALWAYS taken from the newest selection. Before, a second
+            // SelectedIndexChanged within the debounce time was ignored completely - and Windows
+            // raises two for every arrow key (old item deselected, new item selected), so the
+            // first one (with nothing selected) won and the editor kept playing and cutting the
+            // previous clip: after a cut you could not get to the second part below it.
             if (nativeListView?.SelectedItems.Count > 0 && nativeListView.SelectedItems[0].Tag is TimelineItem item)
             {
                 _pendingPlaybackItem = item;
                 if (graphicTimeline != null) { graphicTimeline.Selected = item; graphicTimeline.InvalidateVisual(); }
             }
+
+            _selectionDebounceTimer.Stop();
+            _selectionDebounceTimer.Start();
+            if (_selectionProcessing) return;
+            _selectionProcessing = true;
 
             Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -6629,7 +6644,7 @@ namespace UltraVideoEditor
                     WinForms.Keys.L => Key.L, WinForms.Keys.U => Key.U, WinForms.Keys.Delete => Key.Delete,
                     WinForms.Keys.F4 => Key.F4, WinForms.Keys.OemOpenBrackets => Key.OemOpenBrackets,
                     WinForms.Keys.OemCloseBrackets => Key.OemCloseBrackets,
-                    WinForms.Keys.E => Key.E, WinForms.Keys.T => Key.T, WinForms.Keys.Space => Key.Space, WinForms.Keys.M => Key.M,   // v2.0 second part
+                    WinForms.Keys.E => Key.E, WinForms.Keys.B => Key.B, WinForms.Keys.T => Key.T, WinForms.Keys.Space => Key.Space, WinForms.Keys.M => Key.M,   // v2.0 second part
                     WinForms.Keys.PageUp => Key.PageUp, WinForms.Keys.PageDown => Key.PageDown, WinForms.Keys.N => Key.N,   // v2.0 tracks
                     WinForms.Keys.R => Key.R, WinForms.Keys.K => Key.K, WinForms.Keys.H => Key.H, WinForms.Keys.I => Key.I,
                     WinForms.Keys.O => Key.O,   // v2.0 follow an object
@@ -6775,6 +6790,7 @@ namespace UltraVideoEditor
                 }
 
                 nativeListView.EndUpdate();
+                FitTimelineColumns(nativeListView);
 
                 if (txtTimelineInfo != null)
                 {
@@ -7834,5 +7850,30 @@ namespace UltraVideoEditor
             return null;
         }
 
+
+        /// <summary>
+        /// Sizes the timeline list's columns to their content. The fixed pixel widths set
+        /// when the columns are created are not scaled for high-DPI screens (at 250 % the
+        /// clip name column showed "BigBuckBunny_320x1…" and the headers "T…", "Du…"), so
+        /// after every refresh each column takes the width of its widest cell or header.
+        /// </summary>
+        private static void FitTimelineColumns(System.Windows.Forms.ListView list)
+        {
+            if (list == null || list.Columns.Count == 0) return;
+            if (!list.IsHandleCreated)
+            {
+                list.HandleCreated += (s, e) => list.BeginInvoke(new Action(() => FitTimelineColumns(list)));
+                return;
+            }
+            list.AutoResizeColumns(System.Windows.Forms.ColumnHeaderAutoResizeStyle.ColumnContent);
+            foreach (System.Windows.Forms.ColumnHeader c in list.Columns)
+            {
+                int content = c.Width;
+                c.Width = -2;                       // -2 = fit the header text
+                if (content > c.Width) c.Width = content;
+            }
+        }
+
     }
+
 }

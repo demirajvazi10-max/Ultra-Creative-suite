@@ -738,6 +738,10 @@ namespace UltraVideoEditor
             sr["prx_deleted"] = "Kopije za pregled obrisane, oslobođeno {0} MB.";
             sr["mnu_export_otio"] = "Izvezi tajmlajn za DaVinci Resolve / Premiere (OTIO)…";
             sr["mnu_export_edl"] = "Izvezi tajmlajn kao EDL…";
+            sr["mnu_export_clip"] = "Izvezi izabrani klip…";
+            sr["mnu_export_markers"] = "Izvezi deo između markera…";
+            sr["exp_need_two_markers"] = "Postavite dva markera (Ctrl+M) oko dela koji želite da izvezete";
+            sr["exp_part_range"] = "Izvozim deo od {0} do {1} (trajanje {2})";
             sr["mnu_ripple_delete"] = "Obriši i zatvori prazninu (ripple)";
             sr["mnu_layer_settings"] = "Sloj i boja (položaj, veličina, zeleni ekran, LUT)…";
             sr["mnu_detach_audio"] = "Odvoji zvuk od videa (za J i L rezove)";
@@ -3260,6 +3264,10 @@ namespace UltraVideoEditor
             en["prx_deleted"] = "Preview copies deleted, {0} MB freed.";
             en["mnu_export_otio"] = "Export the timeline for DaVinci Resolve / Premiere (OTIO)…";
             en["mnu_export_edl"] = "Export the timeline as EDL…";
+            en["mnu_export_clip"] = "Export selected clip…";
+            en["mnu_export_markers"] = "Export between markers…";
+            en["exp_need_two_markers"] = "Set two markers (Ctrl+M) around the part you want to export";
+            en["exp_part_range"] = "Exporting the part from {0} to {1} (length {2})";
             en["mnu_ripple_delete"] = "Delete and close the gap (ripple)";
             en["mnu_layer_settings"] = "Layer and colour (position, size, green screen, LUT)…";
             en["mnu_detach_audio"] = "Detach the sound of the video (for J and L cuts)";
@@ -5940,6 +5948,10 @@ namespace UltraVideoEditor
             de["prx_deleted"] = "Vorschaukopien gelöscht, {0} MB frei.";
             de["mnu_export_otio"] = "Zeitleiste für DaVinci Resolve / Premiere exportieren (OTIO)…";
             de["mnu_export_edl"] = "Zeitleiste als EDL exportieren…";
+            de["mnu_export_clip"] = "Ausgewählten Clip exportieren…";
+            de["mnu_export_markers"] = "Bereich zwischen Markierungen exportieren…";
+            de["exp_need_two_markers"] = "Setzen Sie zwei Markierungen (Strg+M) um den Teil, den Sie exportieren möchten";
+            de["exp_part_range"] = "Exportiere den Teil von {0} bis {1} (Länge {2})";
             de["mnu_ripple_delete"] = "Löschen und Lücke schließen (Ripple)";
             de["mnu_layer_settings"] = "Ebene und Farbe (Position, Größe, Greenscreen, LUT)…";
             de["mnu_detach_audio"] = "Ton vom Video trennen (für J- und L-Schnitte)";

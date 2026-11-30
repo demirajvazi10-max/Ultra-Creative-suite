@@ -33,7 +33,9 @@ namespace UltraCast.ViewModels
             set => SetField(ref _isPaused, value);
         }
 
-        private string _outputFolder = "";
+        // Ready to record at once: Videos\Ultra Cast, until the user picks another folder.
+        private string _outputFolder = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Ultra Cast");
         public string OutputFolder
         {
             get => _outputFolder;
@@ -55,7 +57,7 @@ namespace UltraCast.ViewModels
         }
 
         private string _statusMessage =
-            L.T("Ready. Choose an output folder, then start recording (Ctrl+Alt+R works from any window).");
+            L.T("Ready. Start recording with the button or with Ctrl+Alt+R from any window.");
         public string StatusMessage
         {
             get => _statusMessage;

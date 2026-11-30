@@ -30,7 +30,7 @@
         <Border Grid.Row="1" Background="{DynamicResource PanelBg2}" CornerRadius="4" Padding="10" Margin="0,0,0,10">
             <StackPanel>
                 <TextBlock Text="Pixabay API key:" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,5"/>
-                <PasswordBox x:Name="txtApiKey" Width="350" Height="30" 
+                <PasswordBox x:Name="txtApiKey" Width="350" Height="30" HorizontalAlignment="Left" 
                              Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}"
                              AutomationProperties.Name="Pixabay API key"/>
                 <TextBlock Text="Dobijte ga besplatno na pixabay.com/api/docs/" 
@@ -84,7 +84,7 @@
                         <ComboBoxItem Content="🎵 Music" Tag="music"/>
                     </ComboBox>
 
-                    <TextBlock Text="🎨 Color (images only):" Foreground="{DynamicResource TextPrimary}" Width="100" VerticalAlignment="Center"/>
+                    <TextBlock Text="🎨 Color (images only):" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ComboBox x:Name="cmbColor" Width="100" Height="25" Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}" AutomationProperties.Name="Color, images only">
                         <ComboBoxItem Content="All" Tag="" IsSelected="True"/>
                         <ComboBoxItem Content="🔴 Red" Tag="red"/>

@@ -32,6 +32,14 @@ namespace UltraCast.Services
 
         public event Action<string>? Error;
 
+        public RecordingCoordinator()
+        {
+            // Subscribed once here. They used to be added in Start(), so every new recording added
+            // another copy and each error was reported two, three... times.
+            _video.CaptureError += msg => Error?.Invoke(L.F("Video: {0}", msg));
+            _audio.CaptureError += msg => Error?.Invoke(L.F("Audio: {0}", msg));
+        }
+
         public void TogglePause()
         {
             if (!IsRecording) return;
@@ -54,9 +62,6 @@ namespace UltraCast.Services
             _tempAudioPath = Path.Combine(Path.GetTempPath(), $"ultracast_audio_{stamp}.wav");
 
             AppLogger.Log($"RecordingCoordinator: starting session. temp video={_tempVideoPath}, temp audio={_tempAudioPath}, final={_finalPath}");
-
-            _video.CaptureError += msg => Error?.Invoke(L.F("Video: {0}", msg));
-            _audio.CaptureError += msg => Error?.Invoke(L.F("Audio: {0}", msg));
 
             _video.Start(_tempVideoPath, options.FrameRate);
             _audio.Start(_tempAudioPath, options.CaptureSystemAudio, options.CaptureMicrophone);

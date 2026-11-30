@@ -1,4 +1,4 @@
-<Window x:Class="UltraVideoEditor.MainWindow"
+﻿<Window x:Class="UltraVideoEditor.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:UltraVideoEditor"
@@ -28,6 +28,8 @@
                 <MenuItem x:Name="mnuSaveAs" Tag="menu_save_as" InputGestureText="F12" Click="SaveAsProject_Click"/>
                 <Separator/>
                 <MenuItem x:Name="mnuExport" Tag="mw_export" InputGestureText="Ctrl+E" Click="FinalRender_Click"/>
+                <MenuItem x:Name="mnuExportClip" Tag="mnu_export_clip" InputGestureText="Ctrl+Alt+Shift+E" Click="ExportSelectedClip_Click"/>
+                <MenuItem x:Name="mnuExportMarkers" Tag="mnu_export_markers" InputGestureText="Ctrl+Alt+Shift+B" Click="ExportBetweenMarkers_Click"/>
                 <MenuItem x:Name="mnuExportOptions" Tag="mnu_export_options" Click="ShowExportOptions_Click"/>
                 <MenuItem x:Name="mnuExportMulti" Tag="📱|mnu_export_multi" Click="ExportMultiFormat_Click"/>
                 <MenuItem x:Name="mnuExportOtio" Tag="mnu_export_otio" Click="ExportOtio_Click"/>
@@ -259,7 +261,14 @@
             </MenuItem>
         </Menu>
 
-        <ToolBar Grid.Row="1" Margin="0,0,0,10" Background="{DynamicResource PanelBg}">
+        <ToolBar Grid.Row="1" Margin="0,0,0,10" Background="{DynamicResource PanelBg}" Foreground="{DynamicResource TextPrimary}">
+            <!-- The ToolBar gives its buttons a style with the system (black) text colour, which
+                 does not inherit the ToolBar's Foreground; this keeps that style but uses the theme's text colour. -->
+            <ToolBar.Resources>
+                <Style x:Key="{x:Static ToolBar.ButtonStyleKey}" TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+                    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                </Style>
+            </ToolBar.Resources>
             <Button x:Name="btnNew" Tag="📄|new_project|Ctrl+N" Click="NewProject_Click"/>
             <Button x:Name="btnOpen" Tag="📂|open_project|Ctrl+O" Click="LoadProject_Click"/>
             <Button x:Name="btnSave" Tag="💾|save_project|Ctrl+S" Click="SaveProject_Click"/>
@@ -298,7 +307,9 @@
                        Padding="10" FontWeight="Bold" TextAlignment="Center"/>
         </Border>
 
-        <Border Grid.Row="3" Background="Black" Height="200" CornerRadius="5" 
+        <!-- VerticalAlignment="Top": row 3 is star-sized, so without it the 200-px preview
+             sat in the middle of the row, on top of the timeline tabs. -->
+        <Border Grid.Row="3" Background="Black" Height="200" CornerRadius="5" VerticalAlignment="Top"
                 BorderBrush="#444" BorderThickness="1" Margin="0,0,0,10">
             <vlc:VideoView x:Name="vlcVideoView"/>
         </Border>
@@ -314,22 +325,23 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <StackPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,10">
-                        <Button x:Name="btnMoveLeft" Tag="⬅|move_left|Ctrl+Left" Click="MoveLeft_Click" Width="150" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
-                        <Button x:Name="btnMoveRight" Tag="➡|move_right|Ctrl+Right" Click="MoveRight_Click" Width="160" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <Button x:Name="btnCut" Tag="✂|cut|Ctrl+X" Click="CutClip_Click" Width="120" Height="32" Background="#FF6F00" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <Button x:Name="btnCutAllMarkers" Tag="✂✂|cut_all_markers|Ctrl+Shift+X" Click="CutAtAllMarkers_Click" Width="180" Height="32" Background="#FF6F00" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <Button x:Name="btnDuration" Tag="⏱|duration|Ctrl+D" Click="SetClipDuration_Click" Width="130" Height="32" Background="{DynamicResource WarningBrush}" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <Button x:Name="btnVolume" Tag="🔊|volume" Click="SetClipVolume_Click" Width="120" Height="32" Background="{DynamicResource WarningBrush}" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <Separator Width="15" Background="{DynamicResource ControlBg}" Margin="5,0"/>
-                        <Button x:Name="btnZoomIn" Tag="🔍|zoom_in|Ctrl++" Click="ZoomIn_Click" Width="120" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
-                        <Button x:Name="btnZoomOut" Tag="🔍|zoom_out|Ctrl+-" Click="ZoomOut_Click" Width="100" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <TextBlock x:Name="txtZoomStatus" Text="Zoom: 1.0x" Foreground="Yellow" VerticalAlignment="Center" Margin="10,0" FontSize="11"/>
-                        <Separator Width="15" Background="{DynamicResource ControlBg}" Margin="5,0"/>
-                        <Button x:Name="btnAddMarker" Tag="📍|marker|Ctrl+M" Click="AddMarker_Click" Width="130" Height="32" Background="{DynamicResource ApplyBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
-                        <Button x:Name="btnNextMarker" Tag="⏩|next_marker|Ctrl+Shift+N" Click="NextMarker_Click" Width="140" Height="32" Background="{DynamicResource ApplyBrush}" Foreground="{DynamicResource ButtonTextBrush}" Margin="5,0"/>
-                        <Button x:Name="btnPrevMarker" Tag="⏪|prev_marker|Ctrl+Shift+P" Click="PrevMarker_Click" Width="140" Height="32" Background="{DynamicResource ApplyBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
-                    </StackPanel>
+                    <!-- WrapPanel: the buttons flow onto a second row instead of being cut off on narrower windows -->
+                    <WrapPanel Orientation="Horizontal" Grid.Row="0" Margin="0,0,0,5">
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnMoveLeft" Tag="⬅|move_left|Ctrl+Left" Click="MoveLeft_Click" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnMoveRight" Tag="➡|move_right|Ctrl+Right" Click="MoveRight_Click" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnCut" Tag="✂|cut|Ctrl+X" Click="CutClip_Click" Height="32" Background="#FF6F00" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnCutAllMarkers" Tag="✂✂|cut_all_markers|Ctrl+Shift+X" Click="CutAtAllMarkers_Click" Height="32" Background="#FF6F00" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnDuration" Tag="⏱|duration|Ctrl+D" Click="SetClipDuration_Click" Height="32" Background="{DynamicResource WarningBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnVolume" Tag="🔊|volume" Click="SetClipVolume_Click" Height="32" Background="{DynamicResource WarningBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Separator Width="15" Background="{DynamicResource ControlBg}" Margin="0,0,6,6"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnZoomIn" Tag="🔍|zoom_in|Ctrl++" Click="ZoomIn_Click" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnZoomOut" Tag="🔍|zoom_out|Ctrl+-" Click="ZoomOut_Click" Height="32" Background="{DynamicResource PurpleBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <TextBlock x:Name="txtZoomStatus" Text="Zoom: 1.0x" Foreground="Yellow" VerticalAlignment="Center" Margin="4,0,10,6" FontSize="11"/>
+                        <Separator Width="15" Background="{DynamicResource ControlBg}" Margin="0,0,6,6"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnAddMarker" Tag="📍|marker|Ctrl+M" Click="AddMarker_Click" Height="32" Background="{DynamicResource ApplyBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnNextMarker" Tag="⏩|next_marker|Ctrl+Shift+N" Click="NextMarker_Click" Height="32" Background="{DynamicResource ApplyBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                        <Button Margin="0,0,6,6" Padding="10,0" x:Name="btnPrevMarker" Tag="⏪|prev_marker|Ctrl+Shift+P" Click="PrevMarker_Click" Height="32" Background="{DynamicResource ApplyBrush}" Foreground="{DynamicResource ButtonTextBrush}"/>
+                    </WrapPanel>
 
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
                         <TextBlock x:Name="txtTrackSelector" Tag="mnu_show_track" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -671,10 +683,12 @@
             </TabItem>
         </TabControl>
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10">
-            <Button x:Name="btnSeekBack" Tag="⏪|seek_back" Click="SeekBack_Click" Width="70" Height="35" Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}"/>
-            <Button x:Name="btnPlay" Tag="▶|play" Click="TogglePlay_Click" Width="90" Height="35" Margin="5,0" Background="#1A237E" Foreground="{DynamicResource ButtonTextBrush}"/>
-            <Button x:Name="btnSeekForward" Tag="⏩|seek_forward" Click="SeekForward_Click" Width="70" Height="35" Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}"/>
+        <!-- Bottom margin: the status bar and the render status line share row 4 and sit at its
+             bottom; without the room the playback buttons were drawn under them. -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,30">
+            <Button x:Name="btnSeekBack" Tag="⏪|seek_back" Click="SeekBack_Click" MinWidth="70" Padding="8,0" Height="35" Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}"/>
+            <Button x:Name="btnPlay" Tag="▶|play" Click="TogglePlay_Click" MinWidth="90" Padding="8,0" Height="35" Margin="5,0" Background="#1A237E" Foreground="{DynamicResource ButtonTextBrush}"/>
+            <Button x:Name="btnSeekForward" Tag="⏩|seek_forward" Click="SeekForward_Click" MinWidth="70" Padding="8,0" Height="35" Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}"/>
             <Button x:Name="btnPlayMix" Tag="🎧|play_mix|Ctrl+Shift+Space" Click="PlayMix_Click" MinWidth="120" Height="35" Margin="5,0,0,0" Padding="8,0" Background="{DynamicResource ControlBg}" Foreground="{DynamicResource TextPrimary}"/>
             <TextBlock x:Name="txtCurrentPosition" Foreground="Yellow" Text="0:00 / 0:00" VerticalAlignment="Center" Margin="15,0,0,0" FontSize="12"/>
             <TextBlock x:Name="txtMarkerStatus" Foreground="{DynamicResource WarningBrush}" Text="" VerticalAlignment="Center" Margin="15,0,0,0"/>

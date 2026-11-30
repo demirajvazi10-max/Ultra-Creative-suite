@@ -17,7 +17,8 @@
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+        <!-- Toolbar: wraps onto a second row when the window is too narrow, so nothing is cut off -->
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
             <Button x:Name="AddFilesButton"
                     Content="Add Files..."
                     AutomationProperties.Name="Add audio files to playlist"
@@ -28,8 +29,8 @@
                     AutomationProperties.Name="Remove selected track from playlist"
                     Click="RemoveButton_Click"
                     Margin="0,0,20,0" Padding="8,4"/>
-            <theming:ThemeSwitcher/>
-            <Button x:Name="LanguageButton"
+            <theming:ThemeSwitcher x:Name="ThemePicker" Loaded="ThemePicker_Loaded"/>
+            <Button x:Name="LanguageButton" Tag="no-translate"
                     Click="LanguageButton_Click"
                     Margin="20,0,0,0" Padding="8,4"/>
             <Button x:Name="AboutButton"
@@ -37,7 +38,7 @@
                     AutomationProperties.Name="About Ultra Player"
                     Click="AboutButton_Click"
                     Margin="6,0,0,0" Padding="8,4"/>
-        </StackPanel>
+        </WrapPanel>
 
         <!-- Playlist -->
         <ListBox x:Name="PlaylistListBox"

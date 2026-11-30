@@ -1,14 +1,16 @@
 # Ultra Captions
 
-[![Ultra Captions on AlternativeTo](https://alternativeto.net/static/badges/badge-compact-color.svg)](https://alternativeto.net/software/ultra-captions/about/)
-
 An accessible subtitle/caption editor — part of the [Ultra suite](https://github.com/demirajvazi10-max). Built because every existing captioning tool (Aegisub, Premiere's captions panel, Subtitle Edit) is built around a visual waveform timeline and drag-to-sync editing, neither of which works with a screen reader.
+## Screenshots
+
+![Ultra Captions: the caption list with start, end and text, the transcription language and engine choice](screenshots/ultra-captions-1-main.png)
 
 ## What it does (v0.1 skeleton)
 
 Two ways to build a caption list, both producing the same editable lines:
 
-- **Auto-transcription** — point it at a media file and it runs local Whisper (no internet, no API key — same approach as Ultra Video Editor's AI Video Creator) to generate a full first-draft caption list with timestamps already filled in.
+- **Auto-transcription** — open a media file and press **Transcribe with Whisper**. Whisper runs inside the app (whisper.cpp through Whisper.net): no Python, no API key, nothing is sent anywhere. Choose the language of the speech next to the button (Serbian, Croatian, Bosnian, English, German, or let Whisper detect it); naming the language gives clearly better results than detection. The first time, the speech model (the full large-v3, compressed, about 1.1 GB — the most accurate Whisper model) is downloaded once; after that it works offline. It runs on the processor, so it works on any Windows PC, but a few minutes per song are normal; music under the voice (songs) is the hardest case for any speech recognition, plain speech comes out much better. The result is a full first-draft caption list with times already filled in. Progress (download, preparing the audio, transcribing in steps of 10 %) is read out by the screen reader without moving the focus. Serbian that Whisper writes in Cyrillic is turned into the Latin script. Whisper's typical mistakes on music are filtered out: the same line repeated over and over becomes one line, and long instrumental stretches with a word or two "heard" in them are dropped. Sentences Whisper is known to invent on silence ("Thanks for watching", "Hvala vam na pozornosti"...) are removed too. With Groq, Whisper's own reliability scores are also used, and the last raw answer is kept in `%LOCALAPPDATA%\UltraCaptions\last-groq-response.json` for checking odd results.
+- **Optional: Groq (online)** — choose *Groq (online, faster)* next to the button to transcribe with whisper-large-v3 on Groq's servers: the same top accuracy in seconds instead of minutes. Free with a Groq key (sign in at console.groq.com, *API Keys*), entered once under **Groq key...** and stored on the computer encrypted for the current Windows user. Only the sound is sent, compressed (about 0.5 MB a minute, up to roughly 50 minutes per recording). Local transcription stays the default.
 - **Manual, keyboard-driven timing** — listen to the media and mark exact start/end points as you go, no mouse or waveform required.
 
 Either path lands in the same list, so a Whisper draft can be manually corrected, or a fully manual list can be built from scratch — whichever fits the moment.
@@ -27,16 +29,21 @@ All shortcuts are disabled while typing in the text box, so they never interfere
 
 ### Import / export
 
-Reads and writes standard `.srt` files — the same format Whisper produces and the format most video editors (including Ultra Video Editor) expect.
+Reads and writes standard `.srt` files — the format most video editors (including Ultra Video Editor) expect.
+
+**Import .srt / .txt** also reads plain text files:
+
+- lines with a time in front — `00:31.0 | text` (the script format of Ultra Audio Description Maker), `01:02:03.5 | text`, `[00:31] text` or `00:31 text`. Each line ends just before the next one starts, but is never longer than the time needed to read it;
+- lines without times — every line becomes a caption line with no time yet, ready to be timed by hand with `[` and `]` while the media plays.
 
 ## Requirements
 
 - Windows, .NET 8
-- For auto-transcription: a local Whisper install (`pip install openai-whisper`, plus ffmpeg). Manual timing works without it.
+- For local auto-transcription: an internet connection the first time only, to download the speech model (about 1.1 GB). For Groq: an internet connection and a free Groq key. Media is read with Windows' own decoders (MP4, MOV, MP3, M4A, WAV).
 
 ## Built with
 
-Uses [UltraAccessibleKit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit) for screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation — same shared accessibility layer as the rest of the Ultra suite.
+Uses UltraAccessibleKit for screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation — same shared accessibility layer as the rest of the Ultra suite.
 
 ## Status
 
@@ -44,7 +51,7 @@ Early skeleton — core loop (open media, transcribe or manually time, edit, exp
 
 ## Language
 
-The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button in the toolbar, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraCaptions\language.txt`). Until you choose, the app follows the Windows display language: Serbian on a Serbian Windows, English otherwise. The "How to support" guide follows the same choice.
+The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button in the toolbar, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraCaptions\language.txt`). Until you choose, the app starts in English, like the other Ultra apps. The "How to support" guide follows the same choice.
 
 ## Supporting the project
 

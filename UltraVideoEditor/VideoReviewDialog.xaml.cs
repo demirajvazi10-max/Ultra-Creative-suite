@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -78,11 +78,11 @@ namespace UltraVideoEditor
         {
             // Prikazi ffmpeg status odmah na startu
             bool ffmpegOk = File.Exists(_ffmpegPath);
-            AddFinding(FindingItem.Info("—", ffmpegOk
-                ? $"✅ FFmpeg: {_ffmpegPath}"
-                : $"❌ FFmpeg not found! Expected location: {_ffmpegPath}"));
+            // The report only lists problems; normal start-up progress goes to the status line,
+            // so the report stays empty and clean until an analysis actually runs.
+            if (!ffmpegOk)
+                AddFinding(FindingItem.Info("—", $"❌ FFmpeg not found! Expected location: {_ffmpegPath}"));
 
-            AddFinding(FindingItem.Info("—", "🔄 Provjera Ollama..."));
             SetStatus(LanguageManager.T("lx_checking_ollama_1bbf8"), "#FF9800");
 
             _ollama = new OllamaClient();
@@ -102,29 +102,26 @@ namespace UltraVideoEditor
                 return;
             }
 
-            AddFinding(FindingItem.Info("—", "✅ Ollama radi"));
-
             // v1.4.5: the installed Qwen3-VL (exact name) is preferred
             string best = await FrameDescriber.FindModelAsync();
             string detectedModel = best != null && best.StartsWith("qwen", StringComparison.OrdinalIgnoreCase) ? best : null;
             foreach (string name in new[] { "qwen2.5vl", "qwen2-vl", "qwen2.5-vl", "qwen2.5vl:latest", "qwen2-vl:latest" })
             {
+                if (detectedModel != null) break;
                 try
                 {
                     bool found = await _ollama.IsModelAvailable(name);
-                    AddFinding(FindingItem.Info("—", $"   Model '{name}': {(found ? "✅ found" : "— nije")}"));
                     if (found && detectedModel == null)
                         detectedModel = name;
                 }
-                catch (Exception ex)
+                catch
                 {
-                    AddFinding(FindingItem.Info("—", $"   Model '{name}': error — {ex.Message}"));
+                    // A model that can't be queried simply counts as not installed.
                 }
             }
 
             if (detectedModel != null)
             {
-                AddFinding(FindingItem.Info("—", $"🤖 Using model: {detectedModel}"));
                 SetStatus(LanguageManager.F("lx_is_on_choose_a_video_32c80", detectedModel), "#00E676");
             }
             else
@@ -225,7 +222,8 @@ namespace UltraVideoEditor
                 CheckLogic   = chkLogic.IsChecked   == true,
                 CheckRepeat  = chkRepeat.IsChecked  == true,
                 CheckFreeze  = chkFreeze.IsChecked  == true,
-                IntervalSec  = int.Parse(((cmbInterval.SelectedItem as ComboBoxItem)?.Tag as string) ?? "2")
+                IntervalSec  = int.Parse(((cmbInterval.SelectedItem as ComboBoxItem)?.Tag as string) ?? "5"),
+                ReadText     = chkReadText.IsChecked == true
             };
 
             try
@@ -320,11 +318,7 @@ namespace UltraVideoEditor
         // ── Glavna analiza ────────────────────────────────────────────────────
         private async Task RunAnalysisAsync(CancellationToken ct, ReviewOptions opts)
         {
-            AddFinding(FindingItem.Info("—", "🔄 RunAnalysisAsync — starting..."));
-
-            AddFinding(FindingItem.Info("—", $"   Reading duration: {_videoPath}"));
             double duration = await GetVideoDurationAsync(_videoPath, ct);
-            AddFinding(FindingItem.Info("—", $"   Duration: {duration:F1}s"));
 
             if (duration <= 0)
             {
@@ -333,14 +327,18 @@ namespace UltraVideoEditor
                 return;
             }
 
+            // Every frame is one call to the vision model, which takes several seconds on a
+            // normal graphics card. A 10-minute video at 2 s would be 300 calls (well over half
+            // an hour), so long videos are sampled more sparsely: at most MaxFrames frames.
+            const int MaxFrames = 120;
+            if (duration / opts.IntervalSec > MaxFrames)
+                opts.IntervalSec = (int)Math.Ceiling(duration / MaxFrames);
             _totalFrames = (int)(duration / opts.IntervalSec);
 
             SetStatus(LanguageManager.F("lx_analysing_f_s_frames_4a7e9", Path.GetFileName(_videoPath), duration, _totalFrames), "#FF9800");
             AddFinding(FindingItem.Info("00:00", $"Video: {Path.GetFileName(_videoPath)} | Duration: {FormatTime(duration)} | Interval: {opts.IntervalSec}s"));
 
-            AddFinding(FindingItem.Info("—", "   Looking for Qwen model..."));
             string model = await DetectQwenModelAsync();
-            AddFinding(FindingItem.Info("—", $"   Model: {(string.IsNullOrEmpty(model) ? "❌ not found" : "✅ " + model)}"));
 
             if (string.IsNullOrEmpty(model))
             {
@@ -349,12 +347,10 @@ namespace UltraVideoEditor
             }
 
             string tempDir = Path.Combine(Path.GetTempPath(), $"UVE_Review_{Guid.NewGuid():N}");
-            AddFinding(FindingItem.Info("—", $"   TempDir: {tempDir}"));
             Directory.CreateDirectory(tempDir);
 
             // Warm-up ping — Qwen model se ucitava u VRAM pri prvom pozivu.
             // Saljemo prazan tekstualni zahtjev da model bude spreman prije petlje.
-            AddFinding(FindingItem.Info("—", "   Zagrijavam Qwen model (prvi poziv ucitava u VRAM)..."));
             try
             {
                 using var warmCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -362,7 +358,6 @@ namespace UltraVideoEditor
                 await _ollama.VisionAsync(null, "hi", model, warmCts.Token); // null path -> brz fail, ali model se ucita
             }
             catch { }
-            AddFinding(FindingItem.Info("—", "   TempDir created. Starting loop..."));
 
             // Struktura za cuvanje rezultata svakog frejma
             var frameResults = new List<(double ts, string desc, string raw, ReviewFrame parsed)>();
@@ -461,13 +456,13 @@ namespace UltraVideoEditor
                     string scoreIcon = avgGroupScore >= 8 ? "🟢" : avgGroupScore >= 6 ? "🟡" : "🔴";
 
                     int frameCount = group.Count;
-                    string frameLabel = frameCount == 1 ? "1 kadar" : $"{frameCount} kadra";
+                    string frameLabel = frameCount == 1 ? "1 frame" : $"{frameCount} frames";
 
                     if (allProblems.Count == 0)
                     {
                         // Scena OK — kratki info zapis
                         AddFinding(FindingItem.Info(tsRange,
-                            $"{scoreIcon} {sceneDesc} ({frameLabel}, ocena {avgGroupScore:F0}/10)"));
+                            $"{scoreIcon} {sceneDesc} ({frameLabel}, score {avgGroupScore:F0}/10)"));
                     }
                     else
                     {
@@ -499,8 +494,8 @@ namespace UltraVideoEditor
                         string problemDesc = string.Join("\n",
                             allProblems.Select(p =>
                             {
-                                string sev = p.severity == "high" ? "🔴 Ozbiljno" :
-                                             p.severity == "medium" ? "🟡 Uocljivo" : "🟢 Sitnica";
+                                string sev = p.severity == "high" ? "🔴 Serious" :
+                                             p.severity == "medium" ? "🟡 Noticeable" : "🟢 Minor";
                                 return $"{sev}: {p.desc}";
                             }));
 
@@ -556,7 +551,9 @@ namespace UltraVideoEditor
                     $"   Average score: {avgScore:F1}/10 ({grade}) | Analyzed: {scoredFrames}/{_totalFrames} frames"));
 
                 // Ekstrakcija teksta iz videa putem Qwen OCR
-                await TryExtractLyricsWithQwen(_videoPath, model, duration, ct);
+                // A second full pass over the video, so only when asked for.
+                if (opts.ReadText)
+                    await TryExtractLyricsWithQwen(_videoPath, model, duration, ct);
 
                 txtProblemCount.Text       = LanguageManager.F("lx_problems_223c8", problemCount);
                 badgeProblems.Visibility   = problemCount > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -680,8 +677,8 @@ namespace UltraVideoEditor
             string videoPath, double timestamp, int interval, CancellationToken ct)
         {
             if (timestamp < interval) return false;
-            string f1 = Path.Combine(Path.GetTempPath(), $"freeze_a_{Guid.NewGuid():N8}.png");
-            string f2 = Path.Combine(Path.GetTempPath(), $"freeze_b_{Guid.NewGuid():N8}.png");
+            string f1 = Path.Combine(Path.GetTempPath(), $"freeze_a_{Guid.NewGuid():N}.png");
+            string f2 = Path.Combine(Path.GetTempPath(), $"freeze_b_{Guid.NewGuid():N}.png");
             try
             {
                 bool ok1 = await ExtractFrameAtAsync(videoPath, timestamp - interval, f1, ct);
@@ -709,7 +706,7 @@ namespace UltraVideoEditor
         {
             AddFinding(FindingItem.Info("—", "📝 Extracting text from video (Qwen reads lyrics from frames)..."));
 
-            string tempDir2 = Path.Combine(Path.GetTempPath(), $"UVE_Lyrics_{Guid.NewGuid():N8}");
+            string tempDir2 = Path.Combine(Path.GetTempPath(), $"UVE_Lyrics_{Guid.NewGuid():N}");
             Directory.CreateDirectory(tempDir2);
 
             try
@@ -815,30 +812,60 @@ namespace UltraVideoEditor
             return groups;
         }
 
+        /// <summary>
+        /// A scene counts as repeated when it comes BACK: frame j looks like an earlier frame i
+        /// (at least 20 s before), and something different was shown in between. Each repeat
+        /// is reported once, and neighbouring frames of the same returning scene are joined into
+        /// one finding. Before, every similar pair was reported, so a long meadow shot gave
+        /// dozens of "Repeated scene" lines (98 "problems" for a 10-minute film).
+        /// </summary>
         private void DetectRepetitions(
             List<(double ts, string desc, string raw)> frames, ref int problemCount)
         {
-            for (int i = 0; i < frames.Count; i++)
-            {
-                for (int j = i + 2; j < frames.Count; j++) // skip consecutive
-                {
-                    if (string.IsNullOrEmpty(frames[i].desc) || string.IsNullOrEmpty(frames[j].desc)) continue;
+            const double MinGap = 20;
+            int groupStart = -1, groupEnd = -1, groupRef = -1;
 
-                    double sim = SceneSimilarity(frames[i].desc, frames[j].desc);
-                    if (sim > 0.75)
+            void Flush(ref int count)
+            {
+                if (groupStart < 0) return;
+                count++;
+                string range = groupStart == groupEnd
+                    ? FormatTime(frames[groupStart].ts)
+                    : $"{FormatTime(frames[groupStart].ts)} – {FormatTime(frames[groupEnd].ts)}";
+                AddFinding(FindingItem.Problem(
+                    range, frames[groupStart].ts,
+                    LanguageManager.T("loc_scene_repeat"),
+                    $"Looks like the scene at {FormatTime(frames[groupRef].ts)} — the same kind of shot comes back."));
+                groupStart = groupEnd = groupRef = -1;
+            }
+
+            for (int j = 0; j < frames.Count; j++)
+            {
+                int match = -1;
+                if (!string.IsNullOrEmpty(frames[j].desc))
+                {
+                    for (int i = 0; i < j - 1; i++)
                     {
-                        double gap = frames[j].ts - frames[i].ts;
-                        if (gap > 5) // ignore close frames of the same scene
-                        {
-                            problemCount++;
-                            AddFinding(FindingItem.Problem(
-                                FormatTime(frames[j].ts), frames[j].ts,
-                                LanguageManager.T("loc_scene_repeat"),
-                                $"Visually similar to frame at {FormatTime(frames[i].ts)} — same type of scene repeats."));
-                        }
+                        if (frames[j].ts - frames[i].ts < MinGap) break;
+                        if (string.IsNullOrEmpty(frames[i].desc)) continue;
+                        if (SceneSimilarity(frames[i].desc, frames[j].desc) <= 0.75) continue;
+                        // something different must have been shown in between
+                        bool leftAndCameBack = false;
+                        for (int k = i + 1; k < j && !leftAndCameBack; k++)
+                            leftAndCameBack = SceneSimilarity(frames[k].desc, frames[j].desc) <= 0.5;
+                        if (leftAndCameBack) { match = i; break; }
                     }
                 }
+
+                if (match >= 0 && groupStart >= 0 && groupEnd == j - 1)
+                    groupEnd = j;                       // the same returning scene continues
+                else
+                {
+                    Flush(ref problemCount);
+                    if (match >= 0) { groupStart = groupEnd = j; groupRef = match; }
+                }
             }
+            Flush(ref problemCount);
         }
 
         private static double SceneSimilarity(string a, string b)
@@ -1109,9 +1136,9 @@ namespace UltraVideoEditor
                 {
                     string sev = x.severity switch
                     {
-                        "high"   => "🔴 Ozbiljno",
+                        "high"   => "🔴 Serious",
                         "medium" => "🟡 Noticeable",
-                        "low"    => "🟢 Sitnica",
+                        "low"    => "🟢 Minor",
                         _        => "⚪"
                     };
                     return $"{sev}: {x.desc}";
@@ -1152,7 +1179,8 @@ namespace UltraVideoEditor
         public bool CheckLogic   { get; set; }
         public bool CheckRepeat  { get; set; }
         public bool CheckFreeze  { get; set; }
-        public int  IntervalSec  { get; set; } = 2;
+        public int  IntervalSec  { get; set; } = 5;
+        public bool ReadText     { get; set; }
     }
 
     public class FindingItem

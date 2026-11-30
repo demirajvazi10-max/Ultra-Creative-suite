@@ -17,14 +17,14 @@
             <RowDefinition Height="*"/>      <!-- Log panel -->
         </Grid.RowDefinitions>
 
-        <!-- Toolbar -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
+        <!-- Toolbar: wraps onto a second row when the window is too narrow, so nothing is cut off -->
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,16">
             <TextBlock Text="Ultra Cast"
                        FontSize="20" FontWeight="Bold"
                        Foreground="{DynamicResource TextPrimary}"
                        VerticalAlignment="Center"/>
-            <theming:ThemeSwitcher Margin="20,0,0,0"/>
-            <Button x:Name="LanguageButton"
+            <theming:ThemeSwitcher x:Name="ThemePicker" Margin="20,0,0,0" Loaded="ThemePicker_Loaded"/>
+            <Button x:Name="LanguageButton" Tag="no-translate"
                     Click="LanguageButton_Click"
                     Margin="20,0,0,0" Padding="8,4"/>
             <Button x:Name="AboutButton"
@@ -32,7 +32,7 @@
                     AutomationProperties.Name="About Ultra Cast"
                     Click="AboutButton_Click"
                     Margin="6,0,0,0" Padding="8,4"/>
-        </StackPanel>
+        </WrapPanel>
 
         <!-- Output folder -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
@@ -49,7 +49,7 @@
         </StackPanel>
 
         <!-- Audio sources -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+        <WrapPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
             <CheckBox x:Name="SystemAudioCheckBox"
                       Content="Record system audio (includes screen reader speech)"
                       IsChecked="True"
@@ -63,7 +63,7 @@
                       AutomationProperties.Name="Record microphone for narration"
                       Foreground="{DynamicResource TextPrimary}"
                       Checked="AudioOption_Changed" Unchecked="AudioOption_Changed"/>
-        </StackPanel>
+        </WrapPanel>
 
         <!-- Recording controls -->
         <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,12">

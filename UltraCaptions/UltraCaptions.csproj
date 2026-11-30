@@ -21,6 +21,13 @@
   <ItemGroup>
     <!-- Screen-reader detection, themes, Bootstrap auto-labeling, and MVVM base -->
     <PackageReference Include="UltraAccessibleKit" Version="1.1.0" />
+    <!-- Local speech-to-text: whisper.cpp inside the app (no Python, no API key) -->
+    <PackageReference Include="Whisper.net" Version="1.7.4" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.7.4" />
+    <!-- Reads the sound of MP4/MOV/MP3/M4A/WAV with Windows' own decoders, for Whisper -->
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <!-- Keeps the optional Groq key encrypted for the current Windows user -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

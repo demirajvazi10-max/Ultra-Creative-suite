@@ -8,7 +8,7 @@
 // Inside DataTemplates use {loc:T 'English text'} in XAML.
 //
 // The choice is saved in %LOCALAPPDATA%\UltraRecord\language.txt. Until the user picks one,
-// the language follows Windows (Serbian Windows -> Serbian, anything else -> English).
+// the app starts in English, like every other Ultra app; Serbian is one click away.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -45,7 +45,8 @@ namespace UltraRecord
                 }
             }
             catch { }
-            Serbian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "sr";
+            // No choice saved yet: English, the default of the whole Ultra family.
+            Serbian = false;
         }
 
         public static string T(string english)
@@ -84,8 +85,14 @@ namespace UltraRecord
         public static void UpdateLanguageButton(Button b)
         {
             b.Content = Serbian ? "English" : "Srpski";
-            AutomationProperties.SetName(b, Serbian ? "Switch to English (jezik: srpski)" : "Prebaci na srpski (language: English)");
+            // The name is just the other language's name, like the visible text; the explanation is
+            // in the help text, in the language the user is reading now - never two languages mixed.
+            AutomationProperties.SetName(b, Serbian ? "English" : "Srpski");
+            AutomationProperties.SetHelpText(b, Serbian ? "Prebacuje ceo program na engleski." : "Switches the whole program to Serbian.");
         }
+
+        /// <summary>Text shown in one language, in the current language (unknown text is returned as it is).</summary>
+        public static string Retranslate(string text) => Translate(text);
 
         private static string Translate(string text)
         {
@@ -119,6 +126,9 @@ namespace UltraRecord
         private static void Walk(DependencyObject o, HashSet<DependencyObject> seen)
         {
             if (!seen.Add(o)) return;
+            // The language button always shows the other language's own name ("Srpski" / "English");
+            // it must never be translated.
+            if (o is FrameworkElement fe && fe.Tag as string == "no-translate") return;
 
             Fix(o, AutomationProperties.NameProperty);
             Fix(o, AutomationProperties.HelpTextProperty);
@@ -188,11 +198,11 @@ namespace UltraRecord
             ["Start Recording"] = "Počni snimanje",
             ["Start recording all selected tracks"] = "Počni snimanje svih označenih traka",
             ["Stop Recording"] = "Zaustavi snimanje",
-            ["Stop recording"] = "Zaustavi snimanje",
             ["No output folder chosen"] = "Izlazni folder nije izabran",
             ["Output: {0}"] = "Izlaz: {0}",
             ["Choose an output folder before starting."] = "Pre početka izaberi izlazni folder.",
             ["Ready. Add at least one track and choose an output folder to begin."] = "Spremno. Dodaj bar jednu traku i izaberi izlazni folder da počneš.",
+            ["Ready. Add tracks if you need more, then start recording."] = "Spremno. Dodaj trake ako ti treba više, pa počni snimanje.",
             ["Track {0}"] = "Traka {0}",
             ["Recording all selected tracks..."] = "Snimam sve označene trake...",
             ["Stopped. Files saved to: {0}"] = "Zaustavljeno. Fajlovi su sačuvani u: {0}",

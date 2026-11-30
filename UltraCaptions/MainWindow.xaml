@@ -15,8 +15,8 @@
             <RowDefinition Height="Auto"/>   <!-- Status bar -->
         </Grid.RowDefinitions>
 
-        <!-- Toolbar -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+        <!-- Toolbar: wraps onto a second row when the window is too narrow, so no button is cut off -->
+        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
             <Button x:Name="OpenMediaButton"
                     Content="Open Media..."
                     AutomationProperties.Name="Open media file"
@@ -27,9 +27,32 @@
                     AutomationProperties.Name="Transcribe media with Whisper"
                     Click="TranscribeButton_Click"
                     Margin="0,0,6,0" Padding="8,4"/>
+            <ComboBox x:Name="TranscribeLanguageBox"
+                      AutomationProperties.Name="Language of the speech"
+                      ToolTip="Language of the speech"
+                      Margin="0,0,6,0" MinWidth="110" VerticalContentAlignment="Center">
+                <ComboBoxItem Tag="auto" Content="Detect language"/>
+                <ComboBoxItem Tag="sr" Content="Serbian"/>
+                <ComboBoxItem Tag="hr" Content="Croatian"/>
+                <ComboBoxItem Tag="bs" Content="Bosnian"/>
+                <ComboBoxItem Tag="en" Content="English"/>
+                <ComboBoxItem Tag="de" Content="German"/>
+            </ComboBox>
+            <ComboBox x:Name="TranscribeEngineBox"
+                      AutomationProperties.Name="Where to transcribe"
+                      ToolTip="Where to transcribe"
+                      Margin="0,0,6,0" MinWidth="150" VerticalContentAlignment="Center">
+                <ComboBoxItem Tag="local" Content="On this computer (private)"/>
+                <ComboBoxItem Tag="groq" Content="Groq (online, faster)"/>
+            </ComboBox>
+            <Button x:Name="GroqKeyButton"
+                    Content="Groq key..."
+                    AutomationProperties.Name="Enter or change the Groq key"
+                    Click="GroqKeyButton_Click"
+                    Margin="0,0,6,0" Padding="8,4"/>
             <Button x:Name="ImportSrtButton"
-                    Content="Import .srt"
-                    AutomationProperties.Name="Import SRT file"
+                    Content="Import .srt / .txt"
+                    AutomationProperties.Name="Import subtitles or text (SRT or TXT file)"
                     Click="ImportSrtButton_Click"
                     Margin="0,0,6,0" Padding="8,4"/>
             <Button x:Name="ExportSrtButton"
@@ -47,8 +70,8 @@
                     AutomationProperties.Name="Delete selected caption line"
                     Click="DeleteLineButton_Click"
                     Margin="0,0,20,0" Padding="8,4"/>
-            <theming:ThemeSwitcher/>
-            <Button x:Name="LanguageButton"
+            <theming:ThemeSwitcher x:Name="ThemePicker" Loaded="ThemePicker_Loaded"/>
+            <Button x:Name="LanguageButton" Tag="no-translate"
                     Click="LanguageButton_Click"
                     Margin="20,0,0,0" Padding="8,4"/>
             <Button x:Name="AboutButton"
@@ -56,7 +79,7 @@
                     AutomationProperties.Name="About Ultra Captions"
                     Click="AboutButton_Click"
                     Margin="6,0,0,0" Padding="8,4"/>
-        </StackPanel>
+        </WrapPanel>
 
         <!-- Captions list + details panel -->
         <Grid Grid.Row="1">
@@ -71,17 +94,29 @@
                  text) as one item without extra configuration. -->
             <ListView x:Name="CaptionsListView"
                       Grid.Column="0"
+                      SizeChanged="CaptionsListView_SizeChanged"
                       AutomationProperties.Name="Caption lines"
                       SelectionChanged="CaptionsListView_SelectionChanged"
                       Background="{DynamicResource PanelBg}"
                       Foreground="{DynamicResource TextPrimary}"
                       BorderBrush="{DynamicResource ThemeBorderBrush}"
                       BorderThickness="1">
+                <!-- The selected row is drawn by Windows on a light highlight: dark text there,
+                     otherwise the theme's white text could not be read. -->
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Style.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.View>
                     <GridView>
                         <GridViewColumn Header="Start" Width="90" DisplayMemberBinding="{Binding StartDisplay}"/>
                         <GridViewColumn Header="End" Width="90" DisplayMemberBinding="{Binding EndDisplay}"/>
-                        <GridViewColumn Header="Text" Width="380" DisplayMemberBinding="{Binding Text}"/>
+                        <GridViewColumn x:Name="TextColumn" Header="Text" Width="380" DisplayMemberBinding="{Binding Text}"/>
                     </GridView>
                 </ListView.View>
             </ListView>
@@ -142,6 +177,7 @@
 
         <!-- Status bar -->
         <TextBlock x:Name="StatusText" Grid.Row="3" Text="Ready."
+                   AutomationProperties.LiveSetting="Polite"
                    Foreground="{DynamicResource TextSecondary}"
                    Margin="0,8,0,0"/>
     </Grid>

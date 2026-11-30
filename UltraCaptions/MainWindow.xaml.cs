@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using UltraCaptions.Models;
@@ -26,15 +27,61 @@ namespace UltraCaptions
             _positionTimer.Start();
 
             L.UpdateLanguageButton(LanguageButton);
+            // Speech language: Serbian when the program is in Serbian, otherwise detect it.
+            TranscribeLanguageBox.SelectedIndex = L.Serbian ? 1 : 0;
+            TranscribeEngineBox.SelectedIndex = 0;   // local by default
 
             _vm.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(MainViewModel.StatusMessage))
-                    StatusText.Text = _vm.StatusMessage;
+                    SetStatus(_vm.StatusMessage);
             };
         }
 
         // ── Toolbar ──────────────────────────────────────────────────────
+
+        // The theme picker comes from UltraAccessibleKit; its "Theme:" label used a text colour
+        // that was almost invisible on the dark background. Give its labels the theme's main text colour.
+        private void ThemePicker_Loaded(object sender, RoutedEventArgs e)
+        {
+            void Walk(DependencyObject o)
+            {
+                if (o is ComboBox) return;   // the list itself keeps the system colours
+                if (o is TextBlock tb) tb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+                else if (o is Label lb) lb.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Walk(VisualTreeHelper.GetChild(o, i));
+            }
+            if (sender is DependencyObject root) Walk(root);
+
+            // Its list: dark text on the light Windows box, and show the theme that is in use.
+            foreach (var cb in FindAll<ComboBox>(ThemePicker))
+            {
+                cb.Foreground = SystemColors.ControlTextBrush;
+                if (cb.SelectedIndex < 0)
+                    for (int i = 0; i < cb.Items.Count; i++)
+                    {
+                        string text = (cb.Items[i] as ContentControl)?.Content?.ToString() ?? cb.Items[i]?.ToString() ?? "";
+                        if (text.Contains("Dark") || text.Contains("Tamna")) { cb.SelectedIndex = i; break; }   // the app starts in Dark
+                    }
+            }
+        }
+
+        private static System.Collections.Generic.IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                if (child is T t) yield return t;
+                foreach (var deeper in FindAll<T>(child)) yield return deeper;
+            }
+        }
+
+        // The Text column takes all the width the Start and End columns leave, so lines are not cut off.
+        private void CaptionsListView_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            double rest = CaptionsListView.ActualWidth - 90 - 90 - 32;   // two time columns + scroll bar
+            if (rest > 150) TextColumn.Width = rest;
+        }
 
         private void OpenMediaButton_Click(object sender, RoutedEventArgs e)
         {
@@ -49,22 +96,89 @@ namespace UltraCaptions
                 Player.Source = new Uri(dialog.FileName);
                 Player.Play();
                 Player.Pause(); // load the media without starting playback
-                StatusText.Text = L.F("Loaded: {0}", System.IO.Path.GetFileName(dialog.FileName));
+                SetStatus(L.F("Loaded: {0}", System.IO.Path.GetFileName(dialog.FileName)));
             }
         }
 
-        private async void TranscribeButton_Click(object sender, RoutedEventArgs e)
+        private void TranscribeButton_Click(object sender, RoutedEventArgs e)
         {
+            // Never silent: say why nothing starts.
+            if (string.IsNullOrEmpty(_vm.MediaPath)) { SetStatus(L.T("Open a media file first (Open Media...).")); return; }
+            if (_vm.IsBusy) { SetStatus(L.T("Transcription is already running.")); return; }
+            _vm.TranscribeLanguage = (TranscribeLanguageBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "auto";
+            _vm.TranscribeEngine = (TranscribeEngineBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "local";
+            if (_vm.TranscribeEngine == "groq" && !UltraCaptions.Services.GroqTranscription.HasKey && !AskGroqKey()) return;
             if (_vm.TranscribeCommand.CanExecute(null))
                 _vm.TranscribeCommand.Execute(null);
-            await System.Threading.Tasks.Task.CompletedTask;
         }
 
         private void ImportSrtButton_Click(object sender, RoutedEventArgs e)
         {
-            var dialog = new OpenFileDialog { Filter = L.T("SubRip subtitle (*.srt)|*.srt") };
+            var dialog = new OpenFileDialog
+            {
+                Filter = L.T("Subtitles and text (*.srt;*.txt)|*.srt;*.txt|SubRip subtitle (*.srt)|*.srt|Text file (*.txt)|*.txt")
+            };
             if (dialog.ShowDialog() == true)
-                _vm.ImportSrt(dialog.FileName);
+            {
+                try { _vm.ImportFile(dialog.FileName); }
+                catch (Exception ex) { SetStatus(L.F("Import failed: {0}", ex.Message)); }
+            }
+        }
+
+        private void GroqKeyButton_Click(object sender, RoutedEventArgs e) => AskGroqKey();
+
+        /// <summary>
+        /// A small, fully keyboard-accessible window for the Groq key. Returns true when a key is saved.
+        /// </summary>
+        private bool AskGroqKey()
+        {
+            var win = new Window
+            {
+                Title = L.T("Groq key"), Owner = this, Width = 520, SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
+                Background = (Brush)FindResource("MainWindowBg")
+            };
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            var info = new TextBlock
+            {
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10),
+                Text = L.T("Groq transcribes with the most accurate Whisper model in seconds. It is free: sign in at console.groq.com, open API Keys and create a key. Only the sound of the media is sent to Groq. The key is stored on this computer, encrypted for your Windows account.")
+            };
+            info.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+            var label = new Label { Content = L.T("_Groq key:"), Padding = new Thickness(0, 0, 0, 4) };
+            label.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+            var box = new PasswordBox { Password = UltraCaptions.Services.GroqTranscription.LoadKey() ?? "", Padding = new Thickness(4) };
+            label.Target = box;
+            System.Windows.Automation.AutomationProperties.SetName(box, L.T("Groq key"));
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+            var ok = new Button { Content = L.T("Save"), IsDefault = true, Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 6, 0) };
+            var cancel = new Button { Content = L.T("Cancel"), IsCancel = true, Padding = new Thickness(12, 4, 12, 4) };
+            bool saved = false;
+            ok.Click += (_, _) =>
+            {
+                UltraCaptions.Services.GroqTranscription.SaveKey(box.Password);
+                saved = !string.IsNullOrWhiteSpace(box.Password);
+                win.Close();
+            };
+            buttons.Children.Add(ok); buttons.Children.Add(cancel);
+            panel.Children.Add(info); panel.Children.Add(label); panel.Children.Add(box); panel.Children.Add(buttons);
+            win.Content = panel;
+            win.Loaded += (_, _) => box.Focus();
+            win.ShowDialog();
+            if (saved) SetStatus(L.T("Groq key saved."));
+            return saved;
+        }
+
+        /// <summary>
+        /// Shows a status message and has the screen reader read it (status bar is a live region),
+        /// so the results of long work such as transcription are heard without moving the focus.
+        /// </summary>
+        private void SetStatus(string message)
+        {
+            StatusText.Text = message;
+            var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(StatusText)
+                       ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(StatusText);
+            peer?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
         }
 
         private void ExportSrtButton_Click(object sender, RoutedEventArgs e)
@@ -122,7 +236,7 @@ namespace UltraCaptions
             var target = _vm.SelectedCaption ?? CreateAndSelectNewLine();
             target.Start = Player.Position;
             RefreshDetailPanel();
-            StatusText.Text = L.F("Start marked at {0}.", Format(Player.Position));
+            SetStatus(L.F("Start marked at {0}.", Format(Player.Position)));
         }
 
         private void MarkEnd()
@@ -130,7 +244,7 @@ namespace UltraCaptions
             var target = _vm.SelectedCaption ?? CreateAndSelectNewLine();
             target.End = Player.Position;
             RefreshDetailPanel();
-            StatusText.Text = L.F("End marked at {0}.", Format(Player.Position));
+            SetStatus(L.F("End marked at {0}.", Format(Player.Position)));
         }
 
         private CaptionEntry CreateAndSelectNewLine()

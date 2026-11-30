@@ -1,10 +1,13 @@
 # Ultra Cast
 
 Accessible screen recording — part of the [Ultra suite](https://github.com/demirajvazi10-max). Built for tutorials, demos, and walkthroughs, without requiring sight to operate or to confirm that recording is actually happening.
+## Screenshots
+
+![Ultra Cast main window: output folder, system audio and microphone options, Start / Pause / Stop recording, global hotkeys and the log](screenshots/ultra-cast-1-main.png)
 
 ## What it does (v0.1 skeleton)
 
-- **Screen recording** of the primary monitor, encoded to MP4 via a bundled FFmpeg.
+- **Screen recording** of the primary monitor, encoded to MP4 via a bundled FFmpeg. Ready to record right away: recordings go to `Videos\Ultra Cast` until you choose another folder.
 - **System audio capture ("what you hear")** via WASAPI loopback. This naturally includes screen-reader speech (JAWS, NVDA, Narrator) — no screen-reader-specific hook is needed, since the speech is just audio going to the default output device like anything else.
 - **Optional microphone track**, mixed in alongside system audio for spoken narration on top of the screen reader.
 - **Global hotkeys that work from any window** — `Ctrl+Alt+R` starts/stops recording, `Ctrl+Alt+P` pauses/resumes — since the whole point is to record whatever else you're doing, not to keep Ultra Cast itself focused.
@@ -28,7 +31,7 @@ Keeping video and audio as two separate pipelines (instead of one shared FFmpeg 
 
 ## Built with
 
-- [UltraAccessibleKit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit) — screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation, same as the rest of the Ultra suite.
+- UltraAccessibleKit — screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation, same as the rest of the Ultra suite.
 - [NAudio](https://github.com/naudio/NAudio) — WASAPI loopback and microphone capture/mixing, same library already used elsewhere in the suite.
 - FFmpeg — video encoding and final audio/video muxing.
 
@@ -38,7 +41,7 @@ Early skeleton — has not yet been built/tested locally. Build in Visual Studio
 
 ## Language
 
-The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button at the top, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraCast\language.txt`). Until you choose, the app follows the Windows display language: Serbian on a Serbian Windows, English otherwise. The "How to support" guide follows the same choice.
+The app is available in **English** and **Serbian** (Latin script). The **Srpski / English** button at the top, next to About, switches the whole interface instantly, no restart needed, and the choice is remembered (`%LOCALAPPDATA%\UltraCast\language.txt`). Until you choose, the app starts in English, like the other Ultra apps. The "How to support" guide follows the same choice.
 
 ## Supporting the project
 
