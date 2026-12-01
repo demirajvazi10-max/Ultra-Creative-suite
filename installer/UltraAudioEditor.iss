@@ -57,7 +57,7 @@
 
 #define MyAppName "Ultra Audio Editor"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "2.0.2"
 #endif
 #define MyAppPublisher "Ultra Creative Suite"
 #define MyAppURL "https://github.com/demirajvazi10-max/Ultra-Creative-suite"

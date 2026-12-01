@@ -26,7 +26,7 @@
 
 #define MyAppName "Ultra Cast"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #define MyAppPublisher "Demir Ajvazi"
 #define MyAppURL "https://github.com/demirajvazi10-max/Ultra-Creative-suite"
