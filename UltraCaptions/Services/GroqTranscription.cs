@@ -56,6 +56,8 @@ namespace UltraCaptions.Services
         // again on its own, cut from the same sound, so that Whisper starts listening right there.
         private const double MinGapSeconds = 4.0;
         private const int MaxGapRequests = 10;   // Groq's free plan allows about 20 requests a minute
+        // Each skipped part is cut a little longer, so a line sung across its end is heard to the end.
+        private const double GapOverlapSeconds = 3.0;
 
         private sealed record RawSegment(double Start, double End, string Text,
                                          double CompressionRatio, double NoSpeechProb, double AvgLogProb);
@@ -100,7 +102,8 @@ namespace UltraCaptions.Services
                     done++;
                     status.Report(L.F("Checking a part Groq skipped ({0} of {1})...", done, Math.Min(gaps.Count, MaxGapRequests)));
                     string clip = Path.Combine(tmpDir, $"gap{done}.wav");
-                    await Task.Run(() => CutWav(wav, clip, from, to), ct);
+                    double cutTo = Math.Min(duration, to + GapOverlapSeconds);
+                    await Task.Run(() => CutWav(wav, clip, from, cutTo), ct);
                     string gapBody;
                     try { gapBody = await SendAsync(http, clip, language, ct); }
                     catch (OperationCanceledException) { throw; }
@@ -113,7 +116,11 @@ namespace UltraCaptions.Services
                     gapLog.Add(new { from, to, response = JsonDocument.Parse(gapBody).RootElement.Clone() });
                     foreach (var seg in ParseSegments(gapBody, from))
                     {
-                        if (seg.Start >= to - 0.3) continue;   // belongs to text Groq already gave
+                        // What starts in the overlap belongs to text Groq already gave.
+                        if (seg.Start >= to - 0.3) continue;
+                        // A line that only repeats the one Groq gave right after the gap is not added twice.
+                        var next = raw.Where(r => r.Start >= to - 0.3).OrderBy(r => r.Start).FirstOrDefault();
+                        if (next != null && SameWords(next.Text, seg.Text)) continue;
                         raw.Add(seg with { End = Math.Min(seg.End, to) });
                     }
                 }
@@ -183,6 +190,12 @@ namespace UltraCaptions.Services
                 413 => L.T("The file is too large for Groq."),
                 _ => $"{code} {response.ReasonPhrase}"
             });
+        }
+
+        private static bool SameWords(string a, string b)
+        {
+            static string Norm(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+            return Norm(a) == Norm(b);
         }
 
         /// <summary>The segments of a verbose_json answer, moved by <paramref name="offset"/> seconds.</summary>

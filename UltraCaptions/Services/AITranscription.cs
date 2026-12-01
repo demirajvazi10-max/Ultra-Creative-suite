@@ -183,7 +183,10 @@ namespace UltraCaptions.Services
             var kept = lines.Where(l =>
             {
                 double seconds = (l.End - l.Start).TotalSeconds;
-                return !(seconds > 10 && l.Text.Length / seconds < 1.0);
+                if (seconds > 10 && l.Text.Length / seconds < 1.0) return false;
+                // "Hvala vam!" stretched over seconds of music: a real "thank you" takes about a second.
+                if (IsThanksOnly(l.Text) && seconds > 0 && l.Text.Length / seconds < 2.0) return false;
+                return true;
             }).ToList();
 
             var result = new List<CaptionEntry>();
@@ -221,10 +224,31 @@ namespace UltraCaptions.Services
             return known.Any(k => t == k || (t.StartsWith(k) && t.Length < k.Length + 12));
         }
 
-        // Whisper marks music and silence with things like "[Music]" or "(muzika)".
+        // Whisper marks music and silence with things like "[Music]", "(muzika)" or just "Muzika".
         internal static bool IsNoiseMarker(string text) =>
             (text.StartsWith("[") && text.EndsWith("]")) || (text.StartsWith("(") && text.EndsWith(")"))
-            || text.All(ch => ch == '♪' || ch == '♫' || char.IsWhiteSpace(ch) || char.IsPunctuation(ch));
+            || text.All(ch => ch == '♪' || ch == '♫' || char.IsWhiteSpace(ch) || char.IsPunctuation(ch))
+            || NoiseWords.Contains(LettersOnly(text));
+
+        // A line that is only one of these words is Whisper's label for a sound, not something said.
+        private static readonly HashSet<string> NoiseWords = new()
+        {
+            "muzika", "music", "glazba", "musik", "музика", "aplauz", "applause", "smeh", "laughter"
+        };
+
+        // Short thanks Whisper invents at the end of songs and over music. Removed only when the line is
+        // stretched over several seconds (see CleanUp); a real, spoken "Hvala vam!" is kept.
+        private static readonly HashSet<string> ThanksPhrases = new()
+        {
+            "hvala", "hvala vam", "hvala vam puno", "hvala puno", "hvala lijepa", "hvala lepa",
+            "thank you", "thanks", "thank you very much", "хвала", "хвала вам"
+        };
+
+        internal static bool IsThanksOnly(string text) => ThanksPhrases.Contains(LettersOnly(text));
+
+        private static string LettersOnly(string text) =>
+            string.Join(' ', new string(text.ToLowerInvariant().Select(c => char.IsLetter(c) ? c : ' ').ToArray())
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
         internal static bool LooksLikeSerbianCyrillic(List<CaptionEntry> lines)
         {
