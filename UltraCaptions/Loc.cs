@@ -213,6 +213,7 @@ namespace UltraCaptions
             ["Enter your Groq key first (Groq key...)."] = "Prvo unesi Groq ključ (Groq ključ...).",
             ["The recording is too long for one Groq request (about 50 minutes at most). Use local transcription for it."] = "Snimak je predugačak za jedan Groq zahtev (najviše oko 50 minuta). Za njega koristi transkripciju na računaru.",
             ["Sending the sound to Groq and transcribing..."] = "Šaljem zvuk Groq-u i transkribujem...",
+            ["Checking a part Groq skipped ({0} of {1})..."] = "Proveravam deo koji je Groq preskočio ({0} od {1})...",
             ["Groq did not accept the key. Check it under Groq key..."] = "Groq nije prihvatio ključ. Proveri ga pod Groq ključ...",
             ["The file is too large for Groq."] = "Fajl je prevelik za Groq.",
             ["Groq's free limit is used up for now. Try again a bit later, or use local transcription."] = "Besplatni Groq limit je trenutno potrošen. Probaj malo kasnije ili koristi transkripciju na računaru.",
