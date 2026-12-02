@@ -18,7 +18,7 @@ namespace UltraPlayer
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            ThemeManager.Apply(AppTheme.Dark);
+            ThemeManager.Remember("UltraPlayer", AppTheme.Dark);   // last chosen theme, Dark the first time
         }
     }
 }

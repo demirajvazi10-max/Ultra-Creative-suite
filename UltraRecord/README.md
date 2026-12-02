@@ -18,7 +18,7 @@ Accessible multi-track audio recording — part of the [Ultra suite](https://git
 
 ## Built with
 
-- UltraAccessibleKit — screen-reader detection, theming (Light/Dark/High Contrast), automatic label filling, and the MVVM foundation, same as the rest of the Ultra suite.
+- [UltraAccessibleKit](https://github.com/demirajvazi10-max/Ultra-Accessible-Kit) 2.0 — screen-reader detection, automatic label filling, the MVVM foundation, and the Light / Dark / High Contrast / Same as Windows themes, which restyle every standard control (lists, menus, combo boxes, tabs) so text is always readable. The theme you pick in the toolbar is remembered for next time.
 - [NAudio](https://github.com/naudio/NAudio) — audio capture, same library already used in Ultra Audio Editor.
 
 ## Status

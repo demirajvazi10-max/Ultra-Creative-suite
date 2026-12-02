@@ -70,7 +70,7 @@
                     AutomationProperties.Name="Delete selected caption line"
                     Click="DeleteLineButton_Click"
                     Margin="0,0,20,0" Padding="8,4"/>
-            <theming:ThemeSwitcher x:Name="ThemePicker" Loaded="ThemePicker_Loaded"/>
+            <theming:ThemeSwitcher x:Name="ThemePicker"/>
             <Button x:Name="LanguageButton" Tag="no-translate"
                     Click="LanguageButton_Click"
                     Margin="20,0,0,0" Padding="8,4"/>
@@ -101,17 +101,6 @@
                       Foreground="{DynamicResource TextPrimary}"
                       BorderBrush="{DynamicResource ThemeBorderBrush}"
                       BorderThickness="1">
-                <!-- The selected row is drawn by Windows on a light highlight: dark text there,
-                     otherwise the theme's white text could not be read. -->
-                <ListView.ItemContainerStyle>
-                    <Style TargetType="ListViewItem">
-                        <Style.Triggers>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </ListView.ItemContainerStyle>
                 <ListView.View>
                     <GridView>
                         <GridViewColumn Header="Start" Width="90" DisplayMemberBinding="{Binding StartDisplay}"/>

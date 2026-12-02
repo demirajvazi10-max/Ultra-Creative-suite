@@ -3,11 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- The standard Windows ComboBox draws its box and list on a light background, so its
-             text must be the system's dark text colour; with the theme's light text the chosen
-             value (e.g. the theme picker) was invisible. -->
-        <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"/>
-        </Style>
+        <!-- Colors and the look of all standard controls come from UltraAccessibleKit 2.0 (ThemeManager). -->
     </Application.Resources>
 </Application>

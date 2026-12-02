@@ -18,7 +18,7 @@ namespace UltraRecord
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            ThemeManager.Apply(AppTheme.Dark);
+            ThemeManager.Remember("UltraRecord", AppTheme.Dark);   // last chosen theme, Dark the first time
         }
     }
 }

@@ -29,7 +29,7 @@
                     AutomationProperties.Name="Remove selected track from playlist"
                     Click="RemoveButton_Click"
                     Margin="0,0,20,0" Padding="8,4"/>
-            <theming:ThemeSwitcher x:Name="ThemePicker" Loaded="ThemePicker_Loaded"/>
+            <theming:ThemeSwitcher x:Name="ThemePicker"/>
             <Button x:Name="LanguageButton" Tag="no-translate"
                     Click="LanguageButton_Click"
                     Margin="20,0,0,0" Padding="8,4"/>

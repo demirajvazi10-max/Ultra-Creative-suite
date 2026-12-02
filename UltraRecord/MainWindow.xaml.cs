@@ -94,44 +94,6 @@ namespace UltraRecord
 
         private void LanguageButton_Click(object sender, RoutedEventArgs e) => L.Toggle(LanguageButton);
 
-        // The theme picker comes from UltraAccessibleKit: its "Theme:" label was almost invisible on the
-        // dark background and its list showed nothing. Theme text colour for the label, dark text in the
-        // (light) list, and show the theme in use.
-        private void ThemePicker_Loaded(object sender, RoutedEventArgs e)
-        {
-            foreach (var tb in FindAll<TextBlock>(ThemePicker))
-                if (FindParent<ComboBox>(tb) == null) tb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
-            foreach (var lb in FindAll<Label>(ThemePicker))
-                lb.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
-            foreach (var cb in FindAll<ComboBox>(ThemePicker))
-            {
-                cb.Foreground = SystemColors.ControlTextBrush;
-                if (cb.SelectedIndex < 0)
-                    for (int i = 0; i < cb.Items.Count; i++)
-                    {
-                        string text = (cb.Items[i] as ContentControl)?.Content?.ToString() ?? cb.Items[i]?.ToString() ?? "";
-                        if (text.Contains("Dark") || text.Contains("Tamna")) { cb.SelectedIndex = i; break; }   // the app starts in Dark
-                    }
-            }
-        }
-
-        private static System.Collections.Generic.IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            {
-                var child = VisualTreeHelper.GetChild(root, i);
-                if (child is T t) yield return t;
-                foreach (var deeper in FindAll<T>(child)) yield return deeper;
-            }
-        }
-
-        private static T? FindParent<T>(DependencyObject o) where T : DependencyObject
-        {
-            for (var p = VisualTreeHelper.GetParent(o); p != null; p = VisualTreeHelper.GetParent(p))
-                if (p is T t) return t;
-            return null;
-        }
-
         private void AboutButton_Click(object sender, RoutedEventArgs e)
         {
             var about = new AboutWindow { Owner = this };

@@ -51,7 +51,7 @@ namespace UltraCast
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
-            ThemeManager.Apply(AppTheme.Dark);
+            ThemeManager.Remember("UltraCast", AppTheme.Dark);   // last chosen theme, Dark the first time
             AppLogger.Log("Ultra Cast started.");
         }
     }

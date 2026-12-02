@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <!-- Screen-reader detection, themes, Bootstrap auto-labeling, and MVVM base -->
-    <PackageReference Include="UltraAccessibleKit" Version="1.1.0" />
+    <PackageReference Include="UltraAccessibleKit" Version="2.0.0" />
     <!-- Local speech-to-text: whisper.cpp inside the app (no Python, no API key) -->
     <PackageReference Include="Whisper.net" Version="1.7.4" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.7.4" />

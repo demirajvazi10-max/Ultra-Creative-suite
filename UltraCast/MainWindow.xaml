@@ -23,7 +23,7 @@
                        FontSize="20" FontWeight="Bold"
                        Foreground="{DynamicResource TextPrimary}"
                        VerticalAlignment="Center"/>
-            <theming:ThemeSwitcher x:Name="ThemePicker" Margin="20,0,0,0" Loaded="ThemePicker_Loaded"/>
+            <theming:ThemeSwitcher x:Name="ThemePicker" Margin="20,0,0,0"/>
             <Button x:Name="LanguageButton" Tag="no-translate"
                     Click="LanguageButton_Click"
                     Margin="20,0,0,0" Padding="8,4"/>

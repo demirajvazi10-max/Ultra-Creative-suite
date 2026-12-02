@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <!-- Shared accessibility layer -->
-    <PackageReference Include="UltraAccessibleKit" Version="1.1.0" />
+    <PackageReference Include="UltraAccessibleKit" Version="2.0.0" />
     <!-- System audio loopback + microphone capture/mixing (same version already used elsewhere in the suite) -->
     <PackageReference Include="NAudio" Version="2.2.1" />
     <!-- Folder picker without the WinForms conflict (same as Audio Editor / Record) -->

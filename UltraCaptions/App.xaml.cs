@@ -22,7 +22,7 @@ namespace UltraCaptions
 
             // Default theme. The user can switch via the theme picker in the
             // toolbar (UltraAccessibleKit.Theming.ThemeSwitcher) at any time.
-            ThemeManager.Apply(AppTheme.Dark);
+            ThemeManager.Remember("UltraCaptions", AppTheme.Dark);   // last chosen theme, Dark the first time
         }
     }
 }

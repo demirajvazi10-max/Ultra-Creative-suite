@@ -40,42 +40,6 @@ namespace UltraCaptions
 
         // ── Toolbar ──────────────────────────────────────────────────────
 
-        // The theme picker comes from UltraAccessibleKit; its "Theme:" label used a text colour
-        // that was almost invisible on the dark background. Give its labels the theme's main text colour.
-        private void ThemePicker_Loaded(object sender, RoutedEventArgs e)
-        {
-            void Walk(DependencyObject o)
-            {
-                if (o is ComboBox) return;   // the list itself keeps the system colours
-                if (o is TextBlock tb) tb.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
-                else if (o is Label lb) lb.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
-                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Walk(VisualTreeHelper.GetChild(o, i));
-            }
-            if (sender is DependencyObject root) Walk(root);
-
-            // Its list: dark text on the light Windows box, and show the theme that is in use.
-            foreach (var cb in FindAll<ComboBox>(ThemePicker))
-            {
-                cb.Foreground = SystemColors.ControlTextBrush;
-                if (cb.SelectedIndex < 0)
-                    for (int i = 0; i < cb.Items.Count; i++)
-                    {
-                        string text = (cb.Items[i] as ContentControl)?.Content?.ToString() ?? cb.Items[i]?.ToString() ?? "";
-                        if (text.Contains("Dark") || text.Contains("Tamna")) { cb.SelectedIndex = i; break; }   // the app starts in Dark
-                    }
-            }
-        }
-
-        private static System.Collections.Generic.IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            {
-                var child = VisualTreeHelper.GetChild(root, i);
-                if (child is T t) yield return t;
-                foreach (var deeper in FindAll<T>(child)) yield return deeper;
-            }
-        }
-
         // The Text column takes all the width the Start and End columns leave, so lines are not cut off.
         private void CaptionsListView_SizeChanged(object sender, SizeChangedEventArgs e)
         {
