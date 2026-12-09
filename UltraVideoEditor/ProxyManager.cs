@@ -52,10 +52,13 @@ namespace UltraVideoEditor
             return Path.Combine(Folder, Path.GetFileNameWithoutExtension(original) + "_" + BitConverter.ToString(hash, 0, 6).Replace("-", "") + "_proxy.mp4");
         }
 
-        /// <summary>The file the player should open: the preview copy when it exists and proxies are on.</summary>
+        /// <summary>
+        /// The file the player should open: the preview copy when it exists and proxies are on.
+        /// v2.1: copies made on their own for 4K clips (Settings: automatic preview copies) are used too.
+        /// </summary>
         public static string PathFor(string original)
         {
-            if (!Enabled || string.IsNullOrEmpty(original)) return original;
+            if ((!Enabled && !UserSettings.Current.AutoProxyLarge) || string.IsNullOrEmpty(original)) return original;
             try
             {
                 string p = ProxyPathOf(original);
@@ -89,6 +92,29 @@ namespace UltraVideoEditor
                 else { failed++; try { if (File.Exists(proxy)) File.Delete(proxy); } catch { } }
             }
             return (made, existed, failed);
+        }
+
+        private static int _autoRunning;
+
+        /// <summary>
+        /// v2.1 — clips taller than 1440 lines (4K) get their preview copy in the background, quietly,
+        /// when the timeline is played; live playback then uses it. Runs one batch at a time.
+        /// </summary>
+        public static void EnsureLargeInBackground(IEnumerable<TimelineItem> items)
+        {
+            if (!UserSettings.Current.AutoProxyLarge || items == null) return;
+            if (Interlocked.Exchange(ref _autoRunning, 1) == 1) return;
+            var list = items.Where(i => i != null).ToList();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var (made, _, failed) = await CreateAsync(list, null, CancellationToken.None, minHeight: 1441);
+                    if (made > 0 || failed > 0) AppLog.Info($"Automatic preview copies for large clips: {made} made, {failed} failed");
+                }
+                catch (Exception ex) { AppLog.Error("Automatic preview copies", ex); }
+                finally { Interlocked.Exchange(ref _autoRunning, 0); }
+            });
         }
 
         private static async Task<int> ProbeHeightAsync(string path, CancellationToken ct)

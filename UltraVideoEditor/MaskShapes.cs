@@ -19,7 +19,7 @@ namespace UltraVideoEditor
 
         /// <summary>The shapes, in the order they are offered.</summary>
         public static readonly string[] Shapes =
-            { "None", "Ellipse", "Rectangle", "RoundedRectangle", "Diamond", "Triangle", "Star", "Heart", "Custom" };
+            { "None", "Ellipse", "Rectangle", "RoundedRectangle", "Diamond", "Triangle", "Star", "Heart", "Custom", "Person" };   // v2.1: Person = PersonMask
 
         public static bool IsShape(string s) => !string.IsNullOrEmpty(s) && s != "None" && Shapes.Contains(s);
 

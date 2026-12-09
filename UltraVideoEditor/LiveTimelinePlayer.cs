@@ -35,8 +35,9 @@ namespace UltraVideoEditor
     /// renders short pieces of a second or two in reverse, the next one always prepared while
     /// the current one plays.
     ///
-    /// Not shown live (they need the export): Ken Burns / AI-creator motion, stabilisation and
-    /// smooth slow motion.
+    /// Not shown live (they need the export): Ken Burns / AI-creator motion and smooth slow
+    /// motion. v2.1: stabilisation is shown (StabilizedPreview), and 4K clips play from a preview
+    /// copy made on their own in the background (ProxyManager.EnsureLargeInBackground).
     /// </summary>
     public sealed class LiveTimelinePlayer : IDisposable
     {
@@ -192,6 +193,7 @@ namespace UltraVideoEditor
             _audioPath = audioPath;
             _total = TimelineMixPreview.TotalLength(items);
             Active = true;
+            ProxyManager.EnsureLargeInBackground(items);   // v2.1: 4K clips get a preview copy on their own
             if (!string.IsNullOrEmpty(audioPath) && File.Exists(audioPath))
             {
                 try
@@ -565,6 +567,14 @@ namespace UltraVideoEditor
                 string path = string.IsNullOrEmpty(c.Path) ? null : ProxyManager.PathFor(c.Path);
                 string fx = VideoEffects.GetFFmpegFilter(c.VideoEffect, includeSpeed: false);
                 if (fx.Length > 0) fx += ",";
+                // v2.1: stabilisation while playing — the steadied preview copy, or a one-pass
+                // deshake until that copy is ready (StabilizedPreview)
+                if (c.VideoEffect?.Stabilize == true && !(c.IsImage || c.Type == "Image"))
+                {
+                    string steady = StabilizedPreview.Get(c);
+                    if (steady != null) path = steady;
+                    else fx = StabilizedPreview.QuickFilter + "," + fx;
+                }
                 bool image = c.IsImage || c.Type == "Image";
                 if (path != null && File.Exists(path) && image)
                 {
@@ -585,6 +595,13 @@ namespace UltraVideoEditor
                         inPoint = Math.Max(0, c.SourceOffset + s0);
                         readLen = SpeedRamp.SourceAt(sp, c.Duration, into + d) - s0 + 0.5;
                         setpts = $"setpts='({SpeedRamp.InverseExpr(sp, c.Duration, s0, into)})/TB'";
+                    }
+                    // v2.1: a colour window that follows the tracked object needs to know where this piece starts
+                    if (c.VideoEffect?.PwFollows == true && PowerWindow.Follow(c, inPoint, speed) is { } follow)
+                    {
+                        fx = VideoEffects.GetFFmpegFilter(c.VideoEffect, includeSpeed: false, follow);
+                        if (fx.Length > 0) fx += ",";
+                        if (c.VideoEffect?.Stabilize == true && StabilizedPreview.Get(c) == null) fx = StabilizedPreview.QuickFilter + "," + fx;
                     }
                     inputs.Append($"-hwaccel auto -ss {N(inPoint)} -t {N(readLen)} -i \"{path}\" ");
                     g.Add($"[{idx++}:v]setpts=PTS-STARTPTS,{setpts},{Fit},fps={fps},{fx}" +

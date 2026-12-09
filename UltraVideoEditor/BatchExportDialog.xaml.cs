@@ -35,7 +35,7 @@ namespace UltraVideoEditor
             var dlg = new OpenFileDialog
             {
                 Title      = LanguageManager.T("lx_choose_iskra_projects_b5686"),
-                Filter     = "Iskra project|*.iskra|All files|*.*",
+                Filter     = LanguageManager.T("proj_filter_all") + "|*.ultra;*.iskra|" + LanguageManager.T("proj_filter_any") + "|*.*",   // v2.1
                 Multiselect = true,
             };
             if (dlg.ShowDialog() != true) return;

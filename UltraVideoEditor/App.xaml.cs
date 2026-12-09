@@ -33,6 +33,17 @@ namespace UltraVideoEditor
                         XamlTranslator.Translate(w, LanguageManager.CurrentLanguage);
                 }));
 
+            // v2.1: F1 in any window except the main one opens the manual at that window's part
+            // (the main window keeps its own F1: the list of shortcuts)
+            EventManager.RegisterClassHandler(typeof(Window), UIElement.KeyDownEvent,   // bubbling: a control that uses F1 itself wins
+                new System.Windows.Input.KeyEventHandler((s, args) =>
+                {
+                    if (args.Key != System.Windows.Input.Key.F1 || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.None) return;
+                    if (s is not Window w || w is MainWindow || args.Handled) return;
+                    args.Handled = true;
+                    HelpPages.OpenManualAt(HelpPages.SectionFor(w));
+                }));
+
             // Drop-down boxes: the Windows ComboBox keeps its own light box whatever Background
             // is set, so the white "TextPrimary" text on it was invisible (white on white).
             // A coercion on the Foreground property forces the system text colour on every

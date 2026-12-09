@@ -34,7 +34,13 @@ namespace UltraVideoEditor
         /// </summary>
         public string Easing { get; set; } = "Linear";
 
-        public static readonly string[] Easings = { "Linear", "EaseIn", "EaseOut", "EaseInOut", "Hold" };
+        /// <summary>
+        /// v2.1 — with Easing "Custom": the free-form curve to the next keyframe, as two handles
+        /// "x1 y1 x2 y2" (like a Bézier curve in other editors; x 0 … 1, y may go a little past 0 … 1 to overshoot).
+        /// </summary>
+        public string Curve { get; set; } = "";
+
+        public static readonly string[] Easings = { "Linear", "EaseIn", "EaseOut", "EaseInOut", "Hold", "Custom" };
 
         /// <summary>v2.0 — what a screen reader says for a keyframe in the list.</summary>
         public override string ToString()
@@ -187,6 +193,8 @@ namespace UltraVideoEditor
 
         /// <summary>v2.0 — this clip is part of a multicam clip (its id); null = no.</summary>
         public string MulticamId { get; set; }
+        /// <summary>v2.1 — a shot placed for one lyric line by the lyric montage (on its own track).</summary>
+        public bool LyricShot { get; set; }
         /// <summary>v2.0 — which camera (1 … 9) this multicam part shows; 0 = the multicam sound.</summary>
         public int MulticamAngle { get; set; }
 
@@ -367,7 +375,21 @@ namespace UltraVideoEditor
         public double PwFeather { get; set; } = 20;
         /// <summary>true = correct everything except the area.</summary>
         public bool PwInvert { get; set; }
+        /// <summary>v2.1 — the window's centre follows the object tracked in the clip (Follow an object, Ctrl+Alt+O).</summary>
+        public bool PwFollows { get; set; }
         public bool HasWindow => !string.IsNullOrEmpty(PwShape) && PowerWindow.Shapes.Contains(PwShape);
+
+        // v2.1 — node grading: more corrections after this one, in order. Each node is a full
+        // colour correction with its own window, curves and one-colour change, can be switched off
+        // and mixed in partly. (The clip's own settings are node 1.)
+        public List<VideoEffectData> Nodes { get; set; }
+        /// <summary>The node's name, e.g. "Sky" or "Skin".</summary>
+        public string NodeName { get; set; } = "";
+        /// <summary>The node is switched off (kept, but not used).</summary>
+        public bool NodeOff { get; set; }
+        /// <summary>How much of the node is mixed in, 0 … 100 %.</summary>
+        public double NodeMix { get; set; } = 100;
+        public bool HasNodes => Nodes != null && Nodes.Any(n => n != null && !n.NodeOff && n.NodeMix > 0.5 && (n.HasColor || n.Brightness != 0 || n.Contrast != 0 || n.Blur > 0));
 
         // v2.0 — curves: the output at 0, 25, 50, 75 and 100 % input, as "0 25 50 75 100"
         // (empty = straight). All = every channel together; R, G, B = one colour channel.
@@ -385,6 +407,7 @@ namespace UltraVideoEditor
         {
             var c = (VideoEffectData)MemberwiseClone();
             c.SpeedPoints = SpeedPoints?.Select(p => new SpeedPoint { Time = p.Time, Speed = p.Speed }).ToList();   // v2.0
+            c.Nodes = Nodes?.Where(n => n != null).Select(n => n.Clone()).ToList();   // v2.1
             return c;
         }
 
@@ -394,7 +417,8 @@ namespace UltraVideoEditor
         /// <summary>True when any colour setting differs from the original.</summary>
         public bool HasColor => Saturation != 0 || Temperature != 0 || Tint != 0 || Gamma != 0 ||
                                 Shadows != 0 || Highlights != 0 || Vignette != 0 || Sharpen != 0 ||
-                                HasBalance || !string.IsNullOrEmpty(SelColor) || HasCurves;
+                                HasBalance || !string.IsNullOrEmpty(SelColor) || HasCurves ||
+                                HasNodes;   // v2.1
     }
 
     public class AudioSettingsData

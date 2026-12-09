@@ -1,10 +1,44 @@
-# Ultra Video Editor: plan razvoja do verzije 2.0
+# Ultra Video Editor: plan razvoja
 
 Napravljeno 12. oktobra 2026, posle drugog prolaska kroz ceo kod (112 fajlova, oko 39.600 linija C#).
 
 Kako se čita: plan ima pet faza, od najhitnijeg ka najambicioznijem. Svaka stavka ima oznaku (na primer 1.3), kratko objašnjenje šta je problem i šta treba uraditi, i veličinu posla: mali (do sat vremena), srednji (pola sesije), veliki (cela sesija ili više). Pod "sesijom" se misli na jedan razgovor kao današnji, posle koga ti uradiš build i testiraš.
 
 Naslovi su na nivou 2 i 3, pa se kroz plan može ići tasterom H u JAWS-u.
+
+## Verzija 2.1 (8. decembar 2026)
+
+Posao je podeljen na dva dela koja su rađena istovremeno, u istom folderu: Claude i Antigravity. Svako je menjao samo svoje fajlove; Antigravity svoj rad opisuje u ANTIGRAVITY_NOTES.md.
+
+### Urađeno (Claude, čeka build i test)
+- **Sitnice:** zvuk klipova sa promenjenom brzinom se čuje u izvozu i u miksu montaže (SpeedAudio); YouTube: izabrane numere plejliste uvek idu preko čistog linka videa, a tačna yt-dlp komanda ide u dnevni log; FoundryIQ i RealtimeEffects izbačeni iz koda (fajlove treba obrisati ručno, vidi dole).
+- **2.1 Prozor sa podešavanjima** (Alatke, Podešavanja, Ctrl+zarez): jezik, tema, folder za projekte, automatsko snimanje, pozicija, provera ažuriranja, 4K kopije, AI modeli (spisak iz Ollame), ključevi. Čuva se u %LOCALAPPDATA%\UltraVideoEditor\settings.json. Jezik se sada pamti; tema se više ne upisuje u Program Files.
+- **2.4 Prevod:** imena koja program daje klipovima prikazuju se na jeziku programa (ClipNames), i u starim projektima; dodati prevodi za tekstove prozora koji su falili.
+- **2.5 Ime „Iskra“:** novi projekti su .ultra, stari .iskra se otvaraju i čuvaju kao .iskra; šabloni .ultrat, provajderi .ultraprovider (stari i dalje rade); izvozi u „Ultra Exports“.
+- **2.7 Uputstvo:** F1 u svakom prozoru otvara uputstvo na delu o tom prozoru; u uputstvu (sr, en, de) novi deo „Novo u verziji 2.1“.
+- **R7 dorade:** boje grafičkog tajmlajna prate temu, Ctrl+klik i Shift+klik, desni klik otvara meni klipa, tačke jačine kao linija.
+- **Stabilizacija uživo** (StabilizedPreview) i **4K kopije same od sebe** (ProxyManager.EnsureLargeInBackground).
+- **Čvorovi boje** (Ctrl+Alt+Shift+C), **prozori koji prate objekat**, **maska osobe** (PersonMask, U²-Net preko ONNX-a), **bolji green screen** (chromakey, sopstvena boja, mekana ivica, despill), **editor krivih** (Ctrl+Alt+Shift+K), **menjanje unutar spojenog klipa** (Ctrl+Alt+Enter), **HDR10 i HLG izvoz**.
+
+### Faza 4 (4.3 do 4.5) i meni Izvoz (Claude, 9. decembar 2026, čeka build i test)
+- **Meni Fajl → Izvoz:** svi izvozi na jednom mestu (video, izabrani klip, između markera, više formata, podešavanja izvoza, provera pre objavljivanja, OTIO, EDL, XML, FCPXML, AAF).
+- **4.3 Glasovne komande** (F9, Alatke → Glasovna komanda): VoiceCommands (srpski, engleski, nemački), Whisper „small“ na računaru, lokalni AI (Ollama) kad pravila ne razumeju. Pusti, pauza, pusti od refrena / od drugog stiha / od 1:20, idi na klip 3, sledeći, prethodni, početak, kraj, gde sam, opiši, iseci, obriši, marker, jače, tiše, pomeri ovaj klip na refren, poništi, ponovi, sačuvaj, proveri, izvezi, pomoć. Mesta se nalaze po imenima klipova.
+- **4.4 Provera pre objavljivanja** (Ctrl+Alt+Shift+F): titlovi (brzina čitanja, dužina, redovi, preklapanje), kontrast natpisa na slici (WCAG), bljeskovi (WCAG 2.3.1, više od 3 u sekundi) i prebrzi rezovi, jačina miksa (EBU R128, -14 LUFS, vrh -1 dB), licence (YouTube, Pixabay/Pexels/Coverr, AI slike, Adobe zvuci, tvoji fajlovi).
+- **4.5 Zajednički projekat** (Fajl → Zajednički projekat): zaključavanje (.lock fajl, ko i od kad, samo za čitanje), istorija verzija sa tim ko je sačuvao i šta se promenilo (poslednjih 50, Ctrl+Alt+Shift+H), obaveštenje kad neko drugi sačuva, učitavanje poslednje verzije, Ctrl+Alt+Shift+W ko radi na njemu.
+
+### Tri stvari kojih nema u drugim editorima (Claude, 9. decembar 2026, čeka build i test)
+- **Video koji pamti kako je napravljen:** izvezeni MP4/MOV nosi ceo projekat (ProjectInVideo, 'uuid' kutija na kraju fajla); Fajl → Otvori projekat iz videa, ili Ctrl+O na video. Može da se isključi u Podešavanjima.
+- **Osećaj montaže** (Ctrl+Alt+Shift+U): džojstik (XInput) vibrira na rezovima, taktovima, markerima i po jačini zvuka, dok montaža svira i dok se krećeš kroz nju.
+- **Montaža po stihovima** (Ctrl+Alt+Shift+Y): svaki stih dobija svoj kadar, ručno, glasom („na stih … stavi …“) ili preko lokalnog AI-ja po smislu reči; kadrovi idu na posebnu traku.
+
+### Antigravity (urađeno, čeka build i test)
+Biblioteka prelaza (Ctrl+Alt+Shift+L), šabloni titlova, parametarski EQ, automatizacija pana, eha, kompresora i EQ-a (Ctrl+Alt+Shift+P/R/T/Q/A), FCPXML izvoz i uvoz. Claude je uradio sve četiri Antigravity-jeve molbe (System.IO, povezivanje biblioteke prelaza, tasteri u listi klipova, eho automatizacija u izvozu).
+- **AAF nije urađen:** pisanje AAF-a bez Avid-ovog SDK-a je preveliki rizik od fajla koji Avid ili Pro Tools odbije. Stavka menija to kaže i predlaže FCPXML, XML ili OTIO.
+
+### Ostaje
+- Ručno obrisati: FoundryIQClient.cs, FOUNDRYIQ_INTEGRATION.md, RealtimeEffects.cs i stare kopije u folderu .github (MainWindow.xaml.cs, Models.cs).
+- 2.3 Potpis programa (SignPath Foundation, prijavu šalješ ti).
+- AI generisanje videa (Wan) posle novog računara.
 
 ## Redosled rada od 13. oktobra 2026: montaža bez vida, kao u Premiere-u
 
@@ -361,9 +395,11 @@ Dok se kreće kroz tajmlajn, AI kratko opisuje kadar na kome si: "devojčica tr�
 Program iz opisa kadrova pravi dodatni audio-zapis sa opisom za slepe gledaoce, ili tekstualni opis za YouTube. Spot napravljen u Ultra editoru bi tako bio pristupačan i za slepu decu koja ga slušaju. To je jaka priča i za grant prijave. Veliki posao.
 
 ### 4.3 Glasovne komande
+**Status: urađeno 9. decembra 2026 (čeka test).** F9, vidi deo o verziji 2.1 gore.
 "Iseci ovde", "pomeri sledeću sliku na refren", "pusti od drugog stiha". Whisper već postoji u programu. Srednji do veliki posao.
 
 ### 4.4 Automatska provera pre objavljivanja
+**Status: urađeno 9. decembra 2026 (čeka test).** Ctrl+Alt+Shift+F, vidi deo o verziji 2.1 gore.
 Pre izvoza program proveri:
 - da li su titlovi čitljivi (kontrast, dužina);
 - da li ima prebrzih bljeskova (opasno za fotosenzitivnu epilepsiju);
@@ -373,6 +409,7 @@ Pre izvoza program proveri:
 Srednji posao.
 
 ### 4.5 Zajednički rad
+**Status: urađeno 9. decembra 2026 (čeka test).** Fajl → Zajednički projekat, vidi deo o verziji 2.1 gore.
 Ti i supruga radite na istom projektu: ona menja tekst, ti montiraš. Na primer preko deljenog foldera, sa zaključavanjem i istorijom izmena. Veliki posao, ima smisla tek posle faze 3.
 
 **Ukupno za fazu 4: posao od nekoliko meseci, koji se može raditi deo po deo.**

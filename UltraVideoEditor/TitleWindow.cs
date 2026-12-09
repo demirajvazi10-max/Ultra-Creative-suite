@@ -1,15 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using WControls = System.Windows.Controls;
 
 namespace UltraVideoEditor
 {
     /// <summary>
-    /// v2.0 — "Title" (Ctrl+Alt+T): text drawn over the selected picture clip in the render —
-    /// a heading, an optional second line (a name's role, a place), where it sits (centre,
-    /// top, bottom, lower third, corners), size, colour, a dark band behind it, how it comes
-    /// in and goes out (fade, slide up, slide in from the right, zoom), when it starts and
-    /// how long it stays.
+    /// v2.0 / v2.1 — "Title" (Ctrl+Alt+T): text drawn over the selected picture clip in the render —
+    /// ready-made templates and styles (from TitleTemplates), plus field-by-field editing of heading,
+    /// subtitle, position, size, colour, dark band, animation, start time and length.
     /// </summary>
     public class TitleWindow : Window
     {
@@ -17,11 +16,14 @@ namespace UltraVideoEditor
         private static string LF(string k, params object[] a) => UiKit.LF(k, a);
 
         private readonly TimelineItem _item;
+        private readonly WControls.ComboBox _template, _style;
+        private readonly WControls.TextBlock _templateDesc;
         private readonly WControls.TextBox _text, _sub;
         private readonly WControls.ComboBox _position, _animation, _color;
         private readonly WControls.Slider _size, _startIn, _length;
         private readonly WControls.CheckBox _box;
         private readonly WControls.TextBlock _status;
+        private bool _updating;
 
         /// <summary>True when the user removed the title.</summary>
         public bool Removed { get; private set; }
@@ -31,7 +33,7 @@ namespace UltraVideoEditor
             Owner = owner;
             _item = item;
             Title = LF("ttl_title", item.Name ?? "");
-            Width = 600;
+            Width = 620;
             SizeToContent = SizeToContent.Height;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ShowInTaskbar = false;
@@ -42,6 +44,26 @@ namespace UltraVideoEditor
 
             var panel = new WControls.StackPanel { Margin = new Thickness(18) };
             panel.Children.Add(UiKit.Text(L("ttl_intro")));
+
+            var tplItems = new List<(string Text, object Tag)> { (L("ttp_tpl_custom"), "") };
+            foreach (var tpl in TitleTemplates.All)
+                tplItems.Add((tpl.Name, tpl.Id));
+            _template = UiKit.Combo(tplItems.ToArray());
+            panel.Children.Add(UiKit.Labelled(L("ttp_lbl_template"), _template));
+
+            var styleItems = new List<(string Text, object Tag)> { (L("ttp_style_default"), "") };
+            foreach (var st in TitleTemplates.Styles)
+                styleItems.Add((st.Name, st.Id));
+            _style = UiKit.Combo(styleItems.ToArray());
+            panel.Children.Add(UiKit.Labelled(L("ttp_lbl_style"), _style));
+
+            _templateDesc = UiKit.Text("", 6);
+            _templateDesc.FontStyle = FontStyles.Italic;
+            panel.Children.Add(_templateDesc);
+
+            var sampleBtn = UiKit.Btn(L("ttp_btn_sample"));
+            sampleBtn.Click += (s, e) => FillSampleText();
+            panel.Children.Add(sampleBtn);
 
             _text = new WControls.TextBox { Text = has ? t.Text : "", MinWidth = 440, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
             panel.Children.Add(UiKit.Labelled(L("ttl_lbl_text"), _text));
@@ -84,6 +106,9 @@ namespace UltraVideoEditor
             _status = UiKit.Status();
             panel.Children.Add(_status);
 
+            _template.SelectionChanged += (s, e) => OnTemplateChanged();
+            _style.SelectionChanged += (s, e) => OnStyleChanged();
+
             var buttons = new WControls.StackPanel { Orientation = WControls.Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
             var ok = UiKit.Btn(L("ttl_btn_ok"));
             ok.IsDefault = true;
@@ -112,7 +137,84 @@ namespace UltraVideoEditor
             panel.Children.Add(buttons);
 
             Content = new WControls.ScrollViewer { Content = panel, VerticalScrollBarVisibility = WControls.ScrollBarVisibility.Auto, MaxHeight = 860 };
-            Loaded += (s, e) => _text.Focus();
+            Loaded += (s, e) => _template.Focus();
+        }
+
+        private void OnTemplateChanged()
+        {
+            if (_updating) return;
+            var tpl = TitleTemplates.FindTemplate(UiKit.Tag(_template) as string);
+            if (tpl == null)
+            {
+                _templateDesc.Text = "";
+                return;
+            }
+            var style = TitleTemplates.FindStyle(UiKit.Tag(_style) as string);
+            var built = TitleTemplates.Build(tpl, style, _item.Duration);
+
+            _updating = true;
+            try
+            {
+                if (TitleTemplates.IsEmptyOrSampleText(_text.Text)) _text.Text = built.Text;
+                if (TitleTemplates.IsEmptyOrSampleSubtitle(_sub.Text)) _sub.Text = built.Subtitle;
+                UiKit.Select(_position, built.Position);
+                UiKit.Select(_animation, built.Animation);
+                _size.Value = Math.Clamp(built.SelectedFontSize, _size.Minimum, _size.Maximum);
+                UiKit.Select(_color, built.Color.ToUpperInvariant());
+                _box.IsChecked = built.Box;
+                _startIn.Value = Math.Clamp(built.StartIn, _startIn.Minimum, _startIn.Maximum);
+                _length.Value = Math.Clamp(built.Length, _length.Minimum, _length.Maximum);
+            }
+            finally { _updating = false; }
+
+            _templateDesc.Text = tpl.Description;
+            UiKit.Announce(_status, LF("ttp_applied", tpl.Name, tpl.Description));
+        }
+
+        private void OnStyleChanged()
+        {
+            if (_updating) return;
+            var style = TitleTemplates.FindStyle(UiKit.Tag(_style) as string);
+            var tpl = TitleTemplates.FindTemplate(UiKit.Tag(_template) as string);
+            if (style == null)
+            {
+                if (tpl != null)
+                {
+                    _updating = true;
+                    try
+                    {
+                        UiKit.Select(_animation, tpl.Animation);
+                        _size.Value = Math.Clamp(tpl.FontSize, _size.Minimum, _size.Maximum);
+                        UiKit.Select(_color, tpl.Color.ToUpperInvariant());
+                        _box.IsChecked = tpl.Box;
+                    }
+                    finally { _updating = false; }
+                }
+                return;
+            }
+
+            _updating = true;
+            try
+            {
+                int baseSize = tpl?.FontSize ?? (int)Math.Round(_size.Value);
+                _size.Value = Math.Clamp((int)Math.Round(baseSize * style.FontScale), _size.Minimum, _size.Maximum);
+                UiKit.Select(_color, style.Color.ToUpperInvariant());
+                _box.IsChecked = style.Box;
+                UiKit.Select(_animation, style.PreferredAnimation);
+            }
+            finally { _updating = false; }
+
+            _templateDesc.Text = tpl != null ? $"{tpl.Description} ({style.Name})" : style.Description;
+            UiKit.Announce(_status, LF("ttp_style_applied", style.Name, style.Description));
+        }
+
+        private void FillSampleText()
+        {
+            var tpl = TitleTemplates.FindTemplate(UiKit.Tag(_template) as string);
+            if (tpl == null) return;
+            _text.Text = tpl.DefaultText;
+            _sub.Text = tpl.DefaultSubtitle;
+            UiKit.Announce(_status, LF("ttp_sample_filled", tpl.Name));
         }
 
         /// <summary>The positions written by the older text dialog ("📐 Bottom right", "Centar") mapped to ours.</summary>

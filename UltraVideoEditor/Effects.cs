@@ -10,7 +10,13 @@ namespace UltraVideoEditor
         public static string GetFFmpegFilter(VideoEffectData effect) => GetFFmpegFilter(effect, includeSpeed: true);
 
         /// <summary>v1.4 — the render applies speed itself (it also changes how much of the source is read).</summary>
-        public static string GetFFmpegFilter(VideoEffectData effect, bool includeSpeed)
+        public static string GetFFmpegFilter(VideoEffectData effect, bool includeSpeed) => GetFFmpegFilter(effect, includeSpeed, null);
+
+        /// <summary>
+        /// v2.1 — with <paramref name="follow"/> a power window that follows a tracked object
+        /// moves with it (the caller tells where the stream starts in the clip's file and how fast it runs).
+        /// </summary>
+        public static string GetFFmpegFilter(VideoEffectData effect, bool includeSpeed, PowerWindow.FollowContext follow)
         {
             if (effect == null) return "";
             var f = new List<string>();
@@ -83,13 +89,35 @@ namespace UltraVideoEditor
             // v2.0: a power window — everything above only inside (or outside) the area
             if (effect.HasWindow && f.Count > 0)
             {
-                string all = PowerWindow.Wrap(effect, string.Join(",", f));
+                string all = PowerWindow.Wrap(effect, string.Join(",", f), follow);
                 f.Clear();
                 f.Add(all);
             }
+            // v2.1: node grading — the next corrections, one after the other, each mixed in by its amount
+            if (effect.Nodes != null)
+                foreach (var node in effect.Nodes)
+                {
+                    if (node == null || node.NodeOff || node.NodeMix <= 0.5) continue;
+                    var n = node.Clone();
+                    n.Nodes = null; n.Speed = 1; n.SpeedPoints = null; n.Stabilize = false;
+                    string nf = GetFFmpegFilter(n, false, follow);
+                    if (nf.Length == 0) continue;
+                    f.Add(node.NodeMix >= 99.5 ? nf : NodeMix(nf, node.NodeMix));
+                }
             if (includeSpeed && effect.Speed != 1.0) f.Add($"setpts={N(1.0 / effect.Speed)}*PTS");
 
             return string.Join(",", f);
+        }
+
+        private static int _mixN;
+
+        /// <summary>v2.1 — a node mixed in partly: the corrected picture laid over the uncorrected one.</summary>
+        private static string NodeMix(string fx, double mix)
+        {
+            int n = System.Threading.Interlocked.Increment(ref _mixN);
+            string a = $"[nma{n}]", b = $"[nmb{n}]", c = $"[nmc{n}]";
+            string o = (Math.Clamp(mix, 0, 100) / 100.0).ToString("0.###", CultureInfo.InvariantCulture);
+            return $"split{a}{b};{b}{fx}{c};{a}{c}blend=all_mode=normal:all_opacity={o}";
         }
 
         /// <summary>v2.0 — a short spoken summary of the colour settings, for the screen reader.</summary>
@@ -106,6 +134,7 @@ namespace UltraVideoEditor
             if (e.HasCurves) parts.Add(T("fxd_curves"));
             if (!string.IsNullOrEmpty(e.SelColor)) parts.Add(T(e.SelKeepOnly ? "fxd_sel_keep" : "fxd_sel_change"));
             if (e.HasWindow && parts.Count > 0) parts.Add(PowerWindow.Describe(e));
+            if (e.HasNodes) parts.Add(string.Format(T("node_desc_count"), e.Nodes.Count(n => n != null && !n.NodeOff)));   // v2.1
             return string.Join(", ", parts);
         }
     }

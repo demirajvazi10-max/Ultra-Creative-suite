@@ -49,7 +49,7 @@ namespace UltraVideoEditor
             // Default output folder = Videos\IskraExports\datum
             TxtOutputFolder.Text = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-                "IskraExports",
+                "Ultra Exports",   // v2.1: was IskraExports
                 DateTime.Now.ToString("yyyyMMdd_HHmm"));
 
             // Slider event handlers

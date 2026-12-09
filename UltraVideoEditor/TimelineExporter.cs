@@ -17,6 +17,8 @@ namespace UltraVideoEditor
         public bool IsAudio, IsImage;
         /// <summary>A video clip whose own sound is heard (not muted).</summary>
         public bool WithSound;
+        /// <summary>Clip volume in percent (100 = 0 dB).</summary>
+        public double Volume = 100;
     }
 
     /// <summary>
@@ -238,6 +240,219 @@ namespace UltraVideoEditor
                    "<media><video><format><samplecharacteristics>" +
                    $"<width>{width}</width><height>{height}</height><pixelaspectratio>square</pixelaspectratio>{Rate()}" +
                    $"</samplecharacteristics></format>{video}</video><audio>{audioXml}</audio></media></sequence></xmeml>\n";
+        }
+
+        // ── Final Cut Pro X XML (FCPXML 1.10) ────────────────────────────────────────
+
+        /// <summary>
+        /// v2.1 — exports the timeline as Final Cut Pro X XML (FCPXML 1.10) with primary spine,
+        /// video and audio lanes, rational frame-accurate timestamps, in/out points, clip names,
+        /// and volume adjustments.
+        /// </summary>
+        public static string ToFcpxml(string name, IEnumerable<TlClip> clips, double fps, int width, int height)
+        {
+            fps = fps > 1 ? fps : 30;
+            bool ntsc23976 = Math.Abs(fps - 23.976) < 0.02;
+            bool ntsc2997 = Math.Abs(fps - 29.97) < 0.02;
+            bool ntsc5994 = Math.Abs(fps - 59.94) < 0.02;
+            bool ntsc = ntsc23976 || ntsc2997 || ntsc5994;
+
+            int frameNum = ntsc ? 1001 : 1;
+            int frameDen = ntsc23976 ? 24000 : ntsc2997 ? 30000 : ntsc5994 ? 60000 : Math.Max(1, (int)Math.Round(fps));
+
+            string Rt(double seconds)
+            {
+                long frames = (long)Math.Round(Math.Max(0, seconds) * frameDen / (double)frameNum, MidpointRounding.AwayFromZero);
+                return frames == 0 ? "0s" : $"{frames * (long)frameNum}/{frameDen}s";
+            }
+            string X(string s) => System.Security.SecurityElement.Escape(s ?? "") ?? "";
+
+            var all = (clips ?? Enumerable.Empty<TlClip>())
+                .Where(c => c != null && c.Duration > 0.001 && !string.IsNullOrEmpty(c.Path))
+                .ToList();
+
+            // Assign resource IDs per distinct media path
+            var assetIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var assetInfo = new Dictionary<string, (string Id, string Name, string Path, double MaxEnd, bool HasVideo, bool HasAudio)>(StringComparer.OrdinalIgnoreCase);
+            int resNo = 1;
+            foreach (var c in all)
+            {
+                if (!assetIds.TryGetValue(c.Path, out string aid))
+                {
+                    aid = $"r{++resNo}";
+                    assetIds[c.Path] = aid;
+                    assetInfo[c.Path] = (
+                        aid,
+                        System.IO.Path.GetFileNameWithoutExtension(c.Path),
+                        c.Path,
+                        c.IsImage ? 0 : c.SourceOffset + c.Duration,
+                        !c.IsAudio,
+                        c.IsAudio || c.WithSound
+                    );
+                }
+                else
+                {
+                    var prev = assetInfo[c.Path];
+                    assetInfo[c.Path] = (
+                        prev.Id,
+                        prev.Name,
+                        prev.Path,
+                        c.IsImage ? prev.MaxEnd : Math.Max(prev.MaxEnd, c.SourceOffset + c.Duration),
+                        prev.HasVideo || !c.IsAudio,
+                        prev.HasAudio || c.IsAudio || c.WithSound
+                    );
+                }
+            }
+
+            var resSb = new StringBuilder();
+            string fmtName = $"FFVideoFormat{height}p{(ntsc ? Math.Round(fps * 1000 / 1001.0).ToString(Inv) : frameDen.ToString(Inv))}";
+            resSb.Append($"    <format id=\"r1\" name=\"{X(fmtName)}\" frameDuration=\"{frameNum}/{frameDen}s\" width=\"{width}\" height=\"{height}\" colorSpace=\"1-1-1 (Rec. 709)\"/>\n");
+            foreach (var a in assetInfo.Values)
+            {
+                string dur = a.MaxEnd > 0.001 ? Rt(Math.Max(a.MaxEnd, 1.0)) : "0s";
+                string aud = a.HasAudio ? " audioSources=\"1\" audioChannels=\"2\" audioRate=\"48000\"" : "";
+                resSb.Append($"    <asset id=\"{a.Id}\" name=\"{X(a.Name)}\" start=\"0s\" duration=\"{dur}\" hasVideo=\"{(a.HasVideo ? "1" : "0")}\" hasAudio=\"{(a.HasAudio ? "1" : "0")}\" format=\"r1\"{aud}>\n");
+                resSb.Append($"      <media-rep kind=\"original-media\" src=\"{X(FileUrl(a.Path))}\"/>\n");
+                resSb.Append("    </asset>\n");
+            }
+
+            // Prepare primary storyline (Video 1: Track == 0 && !IsAudio) and secondary lanes
+            var primaryRaw = all.Where(c => c.Track == 0 && !c.IsAudio).OrderBy(c => c.Start).ToList();
+            var secondary = new List<(TlClip Clip, int Lane)>();
+
+            int vLane = 0;
+            foreach (var g in all.Where(c => !IsAudioTrack(c.Track) && !c.IsAudio && c.Track != 0)
+                                 .GroupBy(c => c.Track)
+                                 .OrderBy(g => TrackSet.SortKey(g.Key)))
+            {
+                vLane++;
+                foreach (var c in g.OrderBy(x => x.Start))
+                    secondary.Add((c, vLane));
+            }
+
+            int aLane = 0;
+            foreach (var g in all.Where(c => IsAudioTrack(c.Track) || c.IsAudio)
+                                 .GroupBy(c => c.Track)
+                                 .OrderBy(g => TrackSet.SortKey(g.Key)))
+            {
+                aLane--;
+                foreach (var c in g.OrderBy(x => x.Start))
+                    secondary.Add((c, aLane));
+            }
+
+            double total = all.Count == 0 ? 0 : all.Max(c => c.Start + c.Duration);
+
+            // Build contiguous spine segments covering [0, total]
+            var spineSegments = new List<(bool IsGap, TlClip Clip, double TlStart, double SrcStart, double Dur)>();
+            double cursor = 0;
+            foreach (var c in primaryRaw)
+            {
+                double start = c.Start, offset = c.IsImage ? 0 : c.SourceOffset, dur = c.Duration;
+                if (start < cursor - 0.0005)
+                {
+                    double cut = cursor - start;
+                    if (cut >= dur - 0.0005) continue;
+                    start = cursor;
+                    if (!c.IsImage) offset += cut;
+                    dur -= cut;
+                }
+                if (start - cursor > 0.0005)
+                    spineSegments.Add((true, null, cursor, 0, start - cursor));
+                spineSegments.Add((false, c, start, offset, dur));
+                cursor = start + dur;
+            }
+            if (total - cursor > 0.0005 || spineSegments.Count == 0)
+            {
+                double rem = Math.Max(0, total - cursor);
+                if (rem > 0.0005 || spineSegments.Count == 0)
+                    spineSegments.Add((true, null, cursor, 0, rem));
+            }
+
+            // Assign each secondary clip to the spine segment covering its start (or the last one)
+            var attached = spineSegments.Select(_ => new List<(TlClip Clip, int Lane)>()).ToList();
+            foreach (var item in secondary.OrderBy(s => s.Clip.Start).ThenBy(s => s.Lane))
+            {
+                int hostIdx = spineSegments.FindIndex(seg => item.Clip.Start >= seg.TlStart - 0.001 && item.Clip.Start < seg.TlStart + seg.Dur - 0.001);
+                if (hostIdx < 0) hostIdx = spineSegments.Count - 1;
+                attached[hostIdx].Add(item);
+            }
+
+            string VolumeElement(TlClip c, bool muteIfNoSound)
+            {
+                double vol = c.Volume;
+                if (muteIfNoSound && !c.WithSound && !c.IsAudio && !c.IsImage) vol = 0;
+                if (Math.Abs(vol - 100) <= 0.5 && !(muteIfNoSound && !c.WithSound && !c.IsAudio && !c.IsImage)) return "";
+                double db = vol <= 0.1 ? -96.0 : Math.Clamp(20.0 * Math.Log10(vol / 100.0), -96.0, 12.0);
+                return $"<adjust-volume amount=\"{db.ToString("0.##", Inv)}dB\"/>";
+            }
+
+            var spineSb = new StringBuilder();
+            for (int i = 0; i < spineSegments.Count; i++)
+            {
+                var seg = spineSegments[i];
+                var children = attached[i];
+                if (seg.IsGap)
+                {
+                    if (children.Count == 0 && seg.Dur <= 0.0005) continue;
+                    spineSb.Append($"            <gap name=\"Gap\" offset=\"{Rt(seg.TlStart)}\" duration=\"{Rt(seg.Dur)}\" start=\"0s\"");
+                    if (children.Count == 0) { spineSb.Append("/>\n"); continue; }
+                    spineSb.Append(">\n");
+                    foreach (var (c, lane) in children)
+                    {
+                        double childOff = seg.SrcStart + (c.Start - seg.TlStart);
+                        double childSrc = c.IsImage ? 0 : c.SourceOffset;
+                        string cname = string.IsNullOrWhiteSpace(c.Name) ? System.IO.Path.GetFileName(c.Path) : c.Name;
+                        string volEl = VolumeElement(c, muteIfNoSound: false);
+                        string role = (c.IsAudio || IsAudioTrack(c.Track)) ? " audioRole=\"dialogue\"" : "";
+                        spineSb.Append($"              <asset-clip ref=\"{assetIds[c.Path]}\" lane=\"{lane}\" offset=\"{Rt(childOff)}\" name=\"{X(cname)}\" start=\"{Rt(childSrc)}\" duration=\"{Rt(c.Duration)}\" tcFormat=\"{(ntsc ? "DF" : "NDF")}\"{role}");
+                        if (string.IsNullOrEmpty(volEl)) spineSb.Append("/>\n");
+                        else spineSb.Append($">{volEl}</asset-clip>\n");
+                    }
+                    spineSb.Append("            </gap>\n");
+                }
+                else
+                {
+                    var c = seg.Clip;
+                    string cname = string.IsNullOrWhiteSpace(c.Name) ? System.IO.Path.GetFileName(c.Path) : c.Name;
+                    string volEl = VolumeElement(c, muteIfNoSound: true);
+                    spineSb.Append($"            <asset-clip ref=\"{assetIds[c.Path]}\" offset=\"{Rt(seg.TlStart)}\" name=\"{X(cname)}\" start=\"{Rt(seg.SrcStart)}\" duration=\"{Rt(seg.Dur)}\" tcFormat=\"{(ntsc ? "DF" : "NDF")}\"");
+                    if (children.Count == 0 && string.IsNullOrEmpty(volEl)) { spineSb.Append("/>\n"); continue; }
+                    spineSb.Append(">\n");
+                    if (!string.IsNullOrEmpty(volEl)) spineSb.Append($"              {volEl}\n");
+                    foreach (var (sc, lane) in children)
+                    {
+                        double childOff = seg.SrcStart + (sc.Start - seg.TlStart);
+                        double childSrc = sc.IsImage ? 0 : sc.SourceOffset;
+                        string sname = string.IsNullOrWhiteSpace(sc.Name) ? System.IO.Path.GetFileName(sc.Path) : sc.Name;
+                        string svol = VolumeElement(sc, muteIfNoSound: false);
+                        string role = (sc.IsAudio || IsAudioTrack(sc.Track)) ? " audioRole=\"dialogue\"" : "";
+                        spineSb.Append($"              <asset-clip ref=\"{assetIds[sc.Path]}\" lane=\"{lane}\" offset=\"{Rt(childOff)}\" name=\"{X(sname)}\" start=\"{Rt(childSrc)}\" duration=\"{Rt(sc.Duration)}\" tcFormat=\"{(ntsc ? "DF" : "NDF")}\"{role}");
+                        if (string.IsNullOrEmpty(svol)) spineSb.Append("/>\n");
+                        else spineSb.Append($">{svol}</asset-clip>\n");
+                    }
+                    spineSb.Append("            </asset-clip>\n");
+                }
+            }
+
+            string projName = string.IsNullOrWhiteSpace(name) ? "Ultra project" : name;
+            return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                   "<!DOCTYPE fcpxml>\n" +
+                   "<fcpxml version=\"1.10\">\n" +
+                   "  <resources>\n" +
+                   resSb +
+                   "  </resources>\n" +
+                   "  <library>\n" +
+                   $"    <event name=\"{X(projName)}\">\n" +
+                   $"      <project name=\"{X(projName)}\">\n" +
+                   $"        <sequence format=\"r1\" duration=\"{Rt(total)}\" tcStart=\"0s\" tcFormat=\"{(ntsc ? "DF" : "NDF")}\">\n" +
+                   "          <spine>\n" +
+                   spineSb +
+                   "          </spine>\n" +
+                   "        </sequence>\n" +
+                   "      </project>\n" +
+                   "    </event>\n" +
+                   "  </library>\n" +
+                   "</fcpxml>\n";
         }
 
         // ── CMX 3600 EDL ─────────────────────────────────────────────────────────────

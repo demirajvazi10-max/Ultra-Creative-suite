@@ -39,6 +39,12 @@ cloudflare_key.txt
 
 # Temp files and project saves
 *.iskra
+*.ultra
+*.ultra.lock
+*.iskra.lock
+*.bak
+*_history/
+*_media/
 *.tmp
 *.temp
 UVE_Render_*/
@@ -85,3 +91,8 @@ logs/
 TestResults/
 *.trx
 *.coverage
+
+# Internal notes, not published
+PLAN_RAZVOJA.md
+FEATURE_COMPARISON.md
+ANTIGRAVITY_NOTES.md

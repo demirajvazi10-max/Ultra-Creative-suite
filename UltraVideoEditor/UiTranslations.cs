@@ -7,6 +7,15 @@ namespace UltraVideoEditor
         /// <summary>Each row: English, Serbian (Latin), German.</summary>
         internal static readonly string[][] Rows =
         {
+            new[] { "AI Video Review — a vision AI model (Qwen-VL) analyzes video like a human", "AI pregled videa — AI model za sliku (Qwen-VL) analizira video kao čovek", "KI-Videoprüfung — ein Bild-KI-Modell (Qwen-VL) analysiert das Video wie ein Mensch" },   // v2.1
+            new[] { "Qwen-VL analyzes video frame by frame — cuts, stutters, inconsistencies, quality", "Qwen-VL analizira video kadar po kadar — rezove, seckanje, nedoslednosti, kvalitet", "Qwen-VL analysiert das Video Bild für Bild — Schnitte, Ruckler, Unstimmigkeiten, Qualität" },   // v2.1
+            new[] { "Read on-screen text (slower)", "Čitaj tekst na slici (sporije)", "Text im Bild lesen (langsamer)" },   // v2.1
+            new[] { "Also read on-screen text such as lyrics and captions. This makes the analysis slower.", "Čitaj i tekst na slici, na primer stihove i natpise. Analiza je tada sporija.", "Auch Text im Bild lesen, etwa Liedtexte und Untertitel. Die Analyse wird dadurch langsamer." },   // v2.1
+            new[] { "🔍 AI Video Review", "🔍 AI pregled videa", "🔍 KI-Videoprüfung" },   // v2.1
+            new[] { "Type", "Tip", "Typ" },   // v2.1
+            new[] { "Duration", "Trajanje", "Dauer" },   // v2.1
+            new[] { "Start", "Početak", "Anfang" },   // v2.1
+            new[] { "End", "Kraj", "Ende" },   // v2.1
             new[] { "  (coming soon)", "  (uskoro)", "  (demnächst)" },
             new[] { " (drag)", " (prevuci)", " (ziehen)" },
             new[] { " (higher resolution = larger file)", " (veća rezolucija = veći fajl)", " (höhere Auflösung = größere Datei)" },
@@ -40,13 +49,13 @@ namespace UltraVideoEditor
             new[] { "API key from Azure AI Foundry project", "API ključ iz Azure AI Foundry projekta", "API-Schlüssel aus dem Azure-AI-Foundry-Projekt" },
             new[] { "API key:", "API ključ:", "API-Schlüssel:" },
             new[] { "APPLY", "PRIMENI", "ANWENDEN" },
-            new[] { "Add .iskra project files", "Dodaj .iskra fajlove projekata", ".iskra-Projektdateien hinzufügen" },
+            new[] { "Add project files", "Dodaj fajlove projekata", "Projektdateien hinzufügen" },
             new[] { "Add ambient sounds according to scenes", "Dodaj ambijentalne zvuke prema scenama", "Umgebungsgeräusche passend zu den Szenen hinzufügen" },
             new[] { "Add ambient sounds based on image content", "Dodaj ambijentalne zvuke prema sadržaju slike", "Umgebungsgeräusche passend zum Bildinhalt hinzufügen" },
             new[] { "Add between selected two clips", "Dodaj između dva izabrana klipa", "Zwischen den zwei ausgewählten Clips hinzufügen" },
             new[] { "Add between specific clips...", "Dodaj između određenih klipova…", "Zwischen bestimmten Clips hinzufügen…" },
             new[] { "Add image number (1,2,3...)", "Dodaj broj slike (1, 2, 3…)", "Bildnummer hinzufügen (1, 2, 3…)" },
-            new[] { "Add multiple .iskra projects and render them all with one click", "Dodajte više .iskra projekata i renderujte ih sve jednim klikom", "Fügen Sie mehrere .iskra-Projekte hinzu und rendern Sie alle mit einem Klick" },
+            new[] { "Add multiple projects and render them all with one click", "Dodajte više projekata i renderujte ih sve jednim klikom", "Fügen Sie mehrere Projekte hinzu und rendern Sie alle mit einem Klick" },
             new[] { "Add music to highlight", "Dodaj muziku u istaknute delove", "Musik zum Highlight hinzufügen" },
             new[] { "Add segments to timeline", "Dodaj segmente na tajmlajn", "Segmente zur Zeitleiste hinzufügen" },
             new[] { "Add selected scenes to timeline", "Dodaj izabrane scene na tajmlajn", "Ausgewählte Szenen zur Zeitleiste hinzufügen" },
@@ -220,7 +229,7 @@ namespace UltraVideoEditor
             new[] { "Dialog for setting clip volume", "Prozor za podešavanje jačine klipa", "Dialog zum Einstellen der Cliplautstärke" },
             new[] { "Download", "Preuzmi", "Herunterladen" },
             new[] { "Download ambient sounds from local library and mix under music at 15 percent", "Uzmi ambijentalne zvuke iz lokalne biblioteke i umiksuj ih ispod muzike na 15 odsto", "Umgebungsgeräusche aus der lokalen Bibliothek nehmen und mit 15 Prozent unter die Musik mischen" },
-            new[] { "Download an .iskraprovider file and place it in the folder below. Iskra will automatically load it on next start.", "Preuzmite .iskraprovider fajl i stavite ga u folder ispod. Program će ga učitati pri sledećem pokretanju.", "Laden Sie eine .iskraprovider-Datei herunter und legen Sie sie in den Ordner unten. Sie wird beim nächsten Start geladen." },
+            new[] { "Download an .ultraprovider file and place it in the folder below. The program loads it on next start.", "Preuzmite .ultraprovider fajl i stavite ga u folder ispod. Program će ga učitati pri sledećem pokretanju.", "Laden Sie eine .ultraprovider-Datei herunter und legen Sie sie in den Ordner unten. Sie wird beim nächsten Start geladen." },
             new[] { "Download scope", "Šta se preuzima", "Download-Umfang" },
             new[] { "Drag an effect between two clips on the timeline", "Prevucite efekat između dva klipa na tajmlajnu", "Ziehen Sie einen Effekt zwischen zwei Clips auf der Zeitleiste" },
             new[] { "Ducking (music lowers during dialogue)", "Stišavanje (muzika se stiša dok se govori)", "Ducking (Musik wird bei Sprache leiser)" },
@@ -354,7 +363,7 @@ namespace UltraVideoEditor
             new[] { "List of detected scenes", "Lista detektovanih scena", "Liste der erkannten Szenen" },
             new[] { "List of highlight segments", "Lista highlight segmenata", "Liste der Highlight-Segmente" },
             new[] { "Load info", "Učitaj podatke", "Infos laden" },
-            new[] { "Load new .iskraprovider files without restarting the application", "Učitaj nove .iskraprovider fajlove bez ponovnog pokretanja programa", "Neue .iskraprovider-Dateien ohne Neustart laden" },
+            new[] { "Load new .ultraprovider files without restarting the application", "Učitaj nove .ultraprovider fajlove bez ponovnog pokretanja programa", "Neue .ultraprovider-Dateien ohne Neustart laden" },
             new[] { "Local library: checking...", "Lokalna biblioteka: proveravam…", "Lokale Bibliothek: wird geprüft…" },
             new[] { "Log messages list, event history", "Lista poruka, istorija događaja", "Meldungsliste, Ereignisverlauf" },
             new[] { "Logo duration (s):", "Trajanje logoa (s):", "Logodauer (s):" },

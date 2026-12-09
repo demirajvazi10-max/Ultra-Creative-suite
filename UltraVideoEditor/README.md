@@ -7,11 +7,6 @@
 Part of [Ultra Creative Suite](../README.md). Made by Demir Ajvazi and used daily with JAWS for Windows.
 
 ---
-## Screenshots
-
-![Ultra Video Editor main window: preview, toolbar, the timeline buttons, the clip list and the graphic timeline](screenshots/ultra-video-editor-1-main.png)
-
-![AI Video Review: findings grouped by scene (frame quality, repeated scenes) and the summary with the average score](screenshots/ultra-video-editor-2-ai-review.png)
 
 ## What is this?
 
@@ -95,6 +90,38 @@ The app checks for new versions itself (**Help → Updates**) and can download a
 - Since 1.4.6 every dialog follows the chosen language: the texts written in the window layouts (labels, buttons, tooltips, window titles and the names screen readers announce) are translated when a window opens and again when you switch the language. The editor's status and log messages are translated too. Choices inside drop-down lists stay in English for now, because the program reads them as settings. The example commands in the Timeline AI Assistant also stay in English, because that is the language the assistant understands.
 
 ---
+
+## What's New in 3.0
+
+- **Settings (Tools → Settings, Ctrl+,):** language, theme, the folder for projects, how often the project is saved automatically, the spoken position, the update check at start, small preview copies of 4K clips, the AI models (lists what Ollama has installed) and the keys for Gemini, Google Text-to-Speech, Pixabay, Pexels and Coverr, in one window. Settings are kept per Windows user in `%LOCALAPPDATA%\UltraVideoEditor\settings.json`, so they survive updates; the interface language is now remembered (it always started in English), and the theme is no longer written next to the program (which failed in Program Files).
+- **Project files are `.ultra`.** New projects are saved as `.ultra`; older `.iskra` projects open as before and keep their type when saved. Templates are `.ultrat`, provider files `.ultraprovider` (the older ones still load), the highlight exports go to `Videos\Ultra Exports`.
+- **Names follow the language.** Names the program gives clips (intro and outro text, titles, ambient sounds, parts of a cut clip…) are shown and spoken in the interface language, also in older projects. A few window texts that were still in English or Serbian are translated.
+- **F1 in any window** opens the manual at the part about that window (in the main window F1 still lists the shortcuts).
+- **Graphic timeline:** colours follow the theme (dark, light, high contrast); Ctrl+click adds a clip to the selection and Shift+click selects a range (the same selection as in the clip list); right click opens the clip menu; volume points are drawn as a line on the clip.
+- **Sound of clips with a changed speed** is heard in the export and in the montage mix, at that speed with the pitch kept (before, such clips were silent). Clips with a speed ramp stay silent.
+- **Stabilisation while playing:** live playback shows stabilised clips steadied. The first time, a steadied preview copy is made in the background (one-pass deshake until it is ready); the export still uses the full two-pass stabilisation of the original.
+- **4K timelines play smoothly:** 4K clips get a small preview copy on their own the first time the timeline is played (can be switched off in Settings); decoding uses the graphics card where possible.
+- **Node grading (Ctrl+Alt+Shift+C, or Nodes in Clip effects):** after the clip's own colour correction, more corrections one after the other — each a full correction with its own window, curves and one-colour change, with a name, switched on or off to compare, mixed in partly, moved up or down, copied. Read and changed as a list.
+- **Colour windows that follow an object:** in Clip effects, an oval or rectangular window can follow the object tracked in the clip (Ctrl+Alt+O), so a face stays brightened while it moves.
+- **Person mask:** a layer mask that follows a person's outline, frame by frame. A small cut-out model (U²-Net human segmentation, about 170 MB) is downloaded once and runs on this computer with ONNX Runtime; masks are kept, so a clip is worked on only once.
+- **Better green and blue screen:** keying by colour (not brightness), so shadows on the screen disappear cleanly; any key colour (typed or taken from the picture); soft edge; green or blue spill removed from edges and hair.
+- **Keyframe curves:** "Custom curve" in the keyframe list (or Ctrl+Alt+Shift+K) opens a curve editor: two handles with time and amount, ready-made curves (smooth, speeds up, overshoots, pulls back first…) and a spoken description of the movement. The curve is drawn too.
+- **Editing inside a compound clip:** Ctrl+Alt+Enter on a compound clip opens it; you edit its clips with every tool, and Ctrl+Alt+Enter again makes it again and puts it back in place (Timeline → *Leave compound clip without changes* goes back without changes). Compound clips inside compound clips open one level at a time. While a compound clip is open, the project is not saved.
+- **HDR export:** File → Export options offers HDR10 (PQ) and HLG: H.265 10-bit in BT.2020 with the HDR signalling, made from the finished picture (SDR white at 203 nits).
+- **YouTube import:** chosen tracks of a playlist are always downloaded by their own plain link, and the exact yt-dlp command goes to the daily log, so a wrong download can be traced.
+- **Transition library (Edit → Transition library, Ctrl+Alt+Shift+L, or the button in the Transitions tab):** every transition FFmpeg offers, in seven categories (fades, wipes, slides, cover and reveal, shapes, blurs, zooms), each with a spoken description of what it does. Transitions the installed FFmpeg does not know are hidden. Favourites (F), duration in seconds, and apply to one cut, to the selected clips or to all cuts.
+- **Title templates:** nine ready-made titles (lower third with name and role, chapter title, scrolling end credits, quote, countdown, social-media caption, subscribe reminder, opening title, place and time) in four styles (clean, bold, cinematic, playful). A template fills in position, animation, size, colour and timing; every field stays editable.
+- **Track mixer: parametric EQ** with any number of bands (low and high shelf, peak, low and high cut, notch; frequency, gain, Q) and presets (voice clarity, warm, remove rumble, telephone, podcast). Older projects keep their three-band EQ and sound the same.
+- **Automation of pan, echo, compressor and EQ** per track, like the volume points: Ctrl+Alt+Shift+P (pan), R (echo), T (compressor on or off), Q (EQ band gain) set a point at the playhead, and Ctrl+Alt+Shift+A opens the automation window with every point of the track. Heard in the montage mix and in the export.
+- **Final Cut Pro X exchange:** File → Export timeline as FCPXML (1.10, with lanes, in-points and volume), and Import timeline now reads `.fcpxml` and `.fcpxmld`. AAF export is not available yet; the menu item says so and suggests FCPXML, XML or OTIO.
+- **Clean-up:** unused code (FoundryIQ client, an old real-time effects class) removed.
+- **File → Export submenu:** every export is now in one place: the video (Ctrl+E), the selected clip, between markers, several formats at once, export options, the check before publishing, and the timeline for other editors (OTIO, EDL, XML, FCPXML, AAF). Import timeline reads FCPXML too.
+- **Voice commands (F9, or Tools → Voice command):** press F9, say a command, and the editor does it and says what it did. Listening stops on its own after a short pause (or press F9 again). Speech is recognised on this computer with Whisper, in Serbian, English or German (the interface language). Commands: play, pause, play everything, play from the chorus / from the second verse / from 1 minute 20, go to clip 3, next and previous clip, start, end, where am I, describe, cut, delete, add a marker, louder, quieter (the selected clip, 10 % a step), move this clip to the chorus, undo, redo, save, check, export, help. Places like "the chorus" or "the second verse" are found by the clips' names and titles. What the rules do not understand goes to the local AI model (Ollama), if it runs, which may only answer with one of these commands.
+- **Check before publishing (File → Export → Check before publishing, Ctrl+Alt+Shift+F, or say "check"):** a list of findings, problems first, each with its place on the timeline (Enter goes there): subtitles too fast to read (over 20 characters a second), too short, lines over 42 characters, overlapping subtitles; titles whose colour is too close to the picture behind them (contrast measured on the frame, WCAG); fast flashes that can trigger seizures in people with photosensitive epilepsy (more than three a second, measured on each clip, WCAG 2.3.1) and strobe-like runs of very short clips; the loudness of the whole mix (EBU R128) against YouTube's −14 LUFS, and peaks over −1 dB; and where clips and sounds come from (YouTube downloads, free stock services, AI pictures, Adobe's sound library, your own files) with what each licence asks. Nothing is changed; the report can be copied.
+- **A video that remembers how it was made:** every MP4 or MOV exported from the timeline also carries the whole project (timeline, subtitles, markers, transitions, mixer), in a private box of the file that players, YouTube and other programs skip. File → Open project from a video (or simply open the video with Open, Ctrl+O) brings the timeline back, even when the project file is gone or the video came from someone else; clips are looked for next to the video first. It can be switched off in Settings (the project lists your file paths).
+- **Feel the montage (Tools, Ctrl+Alt+Shift+U):** with an Xbox-compatible game controller in hand, the montage is felt while it plays and while you move through it with the keyboard: a cut is a sharp tap, a beat of the music a soft pulse (the first beat of a bar a stronger one), a marker a double tap, and, if you want, the loudness of the mix a steady rumble. Jumping somewhere taps once when you land on a cut or a marker. Beats and loudness come from the montage mix and are worked out again when the timeline changes. Tools → Feel the montage settings chooses the layers and the strength and has a Test button. Uses XInput, which is part of Windows; PlayStation controllers work through Steam or DS4Windows.
+- **Montage by lyric line (Artificial intelligence → Montage by lyric line, Ctrl+Alt+Shift+Y):** the song's lines (the synced lyrics or the subtitles) become the places of the montage. Each line gets its own shot, chosen from the clips on the timeline by hand (Enter), by the local AI from the meaning of the words and the clips' descriptions (A for one line, or every line without a shot at once), or by voice: "na stih idem kroz grad stavi kadar ulice" / "on the line walking through the city put the street shot", and "make the montage by lyric lines". Shots go on their own track above the picture, silent, from the start of their line to the start of the next, so nothing under them changes; Delete removes one, P plays from the line, Ctrl+Z undoes everything done in the window.
+- **Shared projects (File → Shared project):** a project in a folder several people reach (OneDrive, Dropbox, Google Drive, a network share) can be marked shared. Then opening it says who else has it open (and offers read-only), every save goes to a version history (`name_history`, the last 50) with who saved it, when and what changed (clips added, removed and changed, subtitles, markers, mixer), any version can be opened again, and the editor says when someone else saved a newer version (Load the latest saved version brings it in). Ctrl+Alt+Shift+W says who is working on it, Ctrl+Alt+Shift+H opens the history. No server or account: only files next to the project.
 
 ## What's New in 2.0 (professional editing)
 
@@ -640,6 +667,23 @@ Each scene gets an ambient category from its lyric (word-start rules on normaliz
 | `UpdateChecker` | Checks GitHub Releases for new `video-v*` versions |
 | `LanguageManager` | All UI text in English, German and Serbian |
 | `XamlTranslator` / `UiTranslations` | Translates the texts written in the XAML of every window (and the screen-reader names) into the interface language |
+| `TransitionLibrary` / `TransitionDialog` | The transition library: every FFmpeg transition by category, favourites, apply to one cut or many |
+| `TitleTemplates` | Ready-made title templates and styles |
+| `ParametricEq` / `TrackAutomationWindow` | Parametric EQ of the track mixer; automation of pan, echo, compressor and EQ |
+| `UserSettings` / `SettingsWindow` | The program's settings per Windows user, and the Settings window |
+| `ClipNames` | Names the program gives clips, shown in the interface language |
+| `NodeGradeWindow` | Node grading: more colour corrections after the clip's own, as an accessible list |
+| `PersonMask` | Person outline mask (U²-Net with ONNX Runtime), kept as a grey mask video |
+| `StabilizedPreview` | Steadied preview copies for live playback of stabilised clips |
+| `BezierEasing` / `CurveEditorWindow` | Free-form keyframe curves, their FFmpeg expressions and spoken description |
+| `SpeedAudio` | The sound of a clip at its changed speed (atempo chain) |
+| `Keyer` | Key colour and spill for the green / blue screen keyer |
+| `VoiceCommands` / `MainWindow.Voice` | Voice commands: the parser (Serbian, English, German), push-to-talk recording, Whisper, the local AI fallback |
+| `PrePublishCheck` / `PrePublishWindow` | Check before publishing: subtitles, title contrast, flashes, loudness, licences |
+| `ProjectInVideo` / `MainWindow.VideoProject` | The project inside exported MP4/MOV videos (an ISO 'uuid' box), and opening a video again as a project |
+| `GamepadRumble` / `MainWindow.Haptics` / `HapticWindow` | Feel the montage: XInput rumble for cuts, beats, markers and loudness |
+| `MainWindow.LyricMontage` / `LyricMontageWindow` | Montage by lyric line: a shot per line, chosen by hand, by voice or by the local AI |
+| `ProjectCollab` / `MainWindow.Collab` / `VersionHistoryWindow` | Shared projects: lock file, version history with change summaries, notices of newer versions |
 | `ProcessExtensions` | Safe handling of external processes (FFmpeg, Whisper): no stalls on full output buffers, killed on cancel |
 
 ---
@@ -722,7 +766,7 @@ Since 1.4 every error the program used to ignore silently is written to a daily 
 - **Pixabay pool**: For long songs (3+ minutes), the deduplication pool can run dry for recurring query themes. The system uses a cooldown variant as mitigation.
 - **Beat detection on piano**: Piano mode relies on energy flux detection. For solo piano without accompaniment, it may generate fewer phrase boundaries than optimal.
 - **GPU encoder**: Uses `h264_nvenc` (NVIDIA). On systems without an NVIDIA GPU, it automatically falls back to `libx264`.
-- **Preview**: Ctrl+Shift+Space plays the whole timeline live at a small size; crossfades, Ken Burns motion and stabilisation are only seen in the export (or the Ctrl+Alt+Space preview render). Fast-forward live (L pressed twice or three times) is silent, at 2× and 4×; backward live playback (J held) is not available — J jumps back two seconds, the arrows move as usual.
+- **Preview**: Ctrl+Shift+Space plays the whole timeline live at a small size; Ken Burns motion and smooth slow motion are only seen in the export (or the Ctrl+Alt+Space preview render). Stabilisation shows live once its steadied preview copy is ready. Fast-forward live (L pressed twice or three times) is silent, at 2× and 4×; backward live playback (J held) is not available — J jumps back two seconds, the arrows move as usual.
 - **Layers**: layers are positioned by presets or by percentages, not by dragging on the preview yet. The EDL export carries Video 1 and the first two audio tracks only (CMX 3600 has no more room); the OTIO export carries every track.
 - **Some older dialogs** (e.g. *Set image position*, the keyboard help) still have English-only text.
 - **YouTube import**: YouTube changes often. The app updates its own copy of yt-dlp weekly, but a download can occasionally fail until yt-dlp publishes a fix.
@@ -731,12 +775,12 @@ Since 1.4 every error the program used to ignore silently is written to a daily 
 
 ## Development
 
-The project is active. The full roadmap to version 2.0 (in Serbian) is in [PLAN_RAZVOJA.md](PLAN_RAZVOJA.md). The main steps:
+The project is active. Done so far:
 
 - **Stability:** automated tests (timeline layout, render commands, lyric alignment), no silently ignored errors, autosave and crash recovery, portable projects (relative media paths).
 - **Product:** first-run wizard and settings window (FFmpeg, Whisper, Ollama models, API keys), smaller installer with optional sound packs, signed installer, complete translation, user manual, third-party licence and credits file.
 - **Big step:** audio mix preview, fast low-resolution timeline preview, a graphical timeline for sighted users that stays in sync with the accessible list.
-- **Unique features:** a described timeline (AI tells a blind editor what is in each shot), audio description of the finished video for blind viewers, voice commands, pre-publish checks (subtitle readability, flashing, loudness, licences).
+- **Unique features:** a described timeline (AI tells a blind editor what is in each shot), audio description of the finished video for blind viewers, voice commands, pre-publish checks (subtitle readability, flashing, loudness, licences), shared projects, videos that carry their own project, feeling the montage with a game controller, and montage by lyric line.
 
 ---
 

@@ -55,7 +55,7 @@
                        FontSize="20" FontWeight="Bold"
                        Foreground="{DynamicResource TextPrimary}"
                        AutomationProperties.HeadingLevel="Level1"/>
-            <TextBlock Text="Add multiple .iskra projects and render them all with one click"
+            <TextBlock Text="Add multiple projects and render them all with one click"
                        FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,3,0,0"/>
         </StackPanel>
 
@@ -110,7 +110,7 @@
                     <Button x:Name="BtnAddProjects" Content="➕ Add projects"
                             Style="{StaticResource PrimaryBtn}"
                             Click="BtnAddProjects_Click"
-                            AutomationProperties.Name="Add .iskra project files"/>
+                            AutomationProperties.Name="Add project files"/>
                 </StackPanel>
             </Grid>
         </Border>

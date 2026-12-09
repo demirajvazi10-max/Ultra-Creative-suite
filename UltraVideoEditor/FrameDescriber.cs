@@ -29,6 +29,9 @@ namespace UltraVideoEditor
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
         private static readonly Dictionary<string, string> _cache = new Dictionary<string, string>();
         private static string _model;
+
+        /// <summary>v2.1: forget the found model (after the picture model is changed in Settings).</summary>
+        public static void ResetModel() => _model = null;
         // v1.4.5: Qwen3-VL first (much better descriptions); the instruct variant before "thinking"
         private static readonly string[] ModelPreference = { "qwen3-vl", "qwen2.5vl", "qwen2.5-vl", "qwen2-vl", "llava", "moondream" };
 
@@ -46,6 +49,14 @@ namespace UltraVideoEditor
                 string body = await client.GetStringAsync("http://localhost:11434/api/tags");
                 var names = (JObject.Parse(body)["models"] as JArray)?
                             .Select(m => m["name"]?.ToString() ?? "").ToList() ?? new List<string>();
+                // v2.1: the picture model chosen in Settings comes first, when it is installed
+                string chosen = UserSettings.Current.VisionModel?.Trim();
+                if (!string.IsNullOrEmpty(chosen))
+                {
+                    string own = names.FirstOrDefault(n => n.Equals(chosen, StringComparison.OrdinalIgnoreCase) ||
+                                                           n.StartsWith(chosen + ":", StringComparison.OrdinalIgnoreCase));
+                    if (own != null) return _model = own;
+                }
                 foreach (string pref in ModelPreference)
                 {
                     var hits = names.Where(n => n.StartsWith(pref, StringComparison.OrdinalIgnoreCase)).ToList();

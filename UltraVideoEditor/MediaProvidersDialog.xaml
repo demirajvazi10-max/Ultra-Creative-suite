@@ -242,7 +242,7 @@
                            Foreground="#FFB300" Margin="0,0,0,4"
                            AutomationProperties.HeadingLevel="Level2"/>
                 <TextBlock TextWrapping="Wrap" FontSize="11" Foreground="#78909C"
-                           Text="Download an .iskraprovider file and place it in the folder below. Iskra will automatically load it on next start."/>
+                           Text="Download an .ultraprovider file and place it in the folder below. The program loads it on next start."/>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                     <Button x:Name="btnOpenFolder"
                             Content="📁 Open providers folder"
@@ -259,7 +259,7 @@
                             BorderThickness="0" FontSize="11"
                             Click="BtnReload_Click"
                             AutomationProperties.Name="Refresh provider list without restart"
-                            ToolTip="Load new .iskraprovider files without restarting the application"/>
+                            ToolTip="Load new .ultraprovider files without restarting the application"/>
                 </StackPanel>
                 <TextBlock x:Name="txtJsonProviders"
                            FontSize="11" Foreground="#546E7A"

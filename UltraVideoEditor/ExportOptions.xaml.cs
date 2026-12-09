@@ -48,6 +48,8 @@ namespace UltraVideoEditor
                 (L("exp_fmt_h264"), "MP4|H264"),
                 (L("exp_fmt_h265"), "MP4|H265"),
                 (L("exp_fmt_h265_10"), "MP4|H265_10"),
+                (L("exp_fmt_hdr10"), "MP4|HDR10"),   // v2.1
+                (L("exp_fmt_hlg"), "MP4|HLG"),       // v2.1
                 (L("exp_fmt_prores"), "MOV|ProRes"),
                 (L("exp_fmt_dnxhr"), "MOV|DNxHR"),
                 (L("exp_fmt_dnxhr10"), "MOV|DNxHR10"),
@@ -96,7 +98,7 @@ namespace UltraVideoEditor
             string fmt = Settings.Format switch { "WebM" => "WebM", "AVI" => "AVI", "MOV" => "MOV", "MKV" => "MKV", _ => "MP4" };
             if (fmt == "MOV" && codec != "DNxHR" && codec != "DNxHR10") codec = "ProRes";
             if (fmt == "MKV") codec = "FFV1";
-            if (fmt == "MP4" && codec != "H264" && codec != "H265" && codec != "H265_10") codec = "H264";
+            if (fmt == "MP4" && codec is not ("H264" or "H265" or "H265_10" or "HDR10" or "HLG")) codec = "H264";
             UiKit.Select(_format, $"{fmt}|{(fmt == "WebM" || fmt == "AVI" ? "H264" : codec)}");
             UiKit.Select(_quality, Settings.Quality ?? "Medium");
             UiKit.Select(_fps, string.IsNullOrEmpty(Settings.FrameRate) ? "Auto" : Settings.FrameRate);

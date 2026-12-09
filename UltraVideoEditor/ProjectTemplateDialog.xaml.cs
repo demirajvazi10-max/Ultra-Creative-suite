@@ -257,7 +257,7 @@ namespace UltraVideoEditor
             var dlg = new OpenFileDialog
             {
                 Title  = LanguageManager.T("lx_import_a_template_759fb"),
-                Filter = "Iskra Template|*.iskrat|All files|*.*",
+                Filter = LanguageManager.T("tpl_filter") + "|*.ultrat;*.iskrat|" + LanguageManager.T("proj_filter_any") + "|*.*",   // v2.1
             };
             if (dlg.ShowDialog() != true) return;
             try
@@ -286,9 +286,9 @@ namespace UltraVideoEditor
             var dlg = new SaveFileDialog
             {
                 Title      = LanguageManager.T("lx_export_the_template_47168"),
-                Filter     = "Iskra Template|*.iskrat",
+                Filter     = LanguageManager.T("tpl_filter") + "|*.ultrat",   // v2.1: .ultrat (older .iskrat still imports)
                 FileName   = _current.Name,
-                DefaultExt = "iskrat",
+                DefaultExt = "ultrat",
             };
             if (dlg.ShowDialog() != true) return;
             try

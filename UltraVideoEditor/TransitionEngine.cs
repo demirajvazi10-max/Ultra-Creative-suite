@@ -212,6 +212,12 @@ namespace UltraVideoEditor
             _                   => "fade",
         };
 
+        public static bool IsXfadeSupported(string name) =>
+            !string.IsNullOrWhiteSpace(name) && TransitionLibrary.GetSupportedXfadeNames().Contains(name);
+
+        public static IReadOnlyList<TransitionInfo> AllSupportedXfades() =>
+            TransitionLibrary.GetAvailable();
+
         private static string AppendTag(string existing, string tag)
         {
             if (string.IsNullOrEmpty(existing)) return tag;

@@ -53,17 +53,246 @@ namespace UltraVideoEditor
 
         public static ImportedTimeline Read(string file)
         {
-            string text = File.ReadAllText(file);
+            string actualFile = file;
             string ext = System.IO.Path.GetExtension(file).ToLowerInvariant();
-            string folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(file)) ?? "";
+            if (Directory.Exists(file))
+            {
+                string info = System.IO.Path.Combine(file, "Info.fcpxml");
+                if (File.Exists(info)) actualFile = info;
+                else
+                {
+                    string anyFcpxml = Directory.EnumerateFiles(file, "*.fcpxml", SearchOption.TopDirectoryOnly).FirstOrDefault();
+                    if (!string.IsNullOrEmpty(anyFcpxml)) actualFile = anyFcpxml;
+                }
+            }
+            string text = File.ReadAllText(actualFile);
+            string folder = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(actualFile)) ?? "";
             ImportedTimeline t;
             string head = text.TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
             if (ext == ".otio" || head.StartsWith("{")) t = ReadOtio(text);
             else if (ext == ".edl" || head.StartsWith("TITLE:", StringComparison.OrdinalIgnoreCase)) t = ReadEdl(text);
+            else if (ext == ".fcpxml" || ext == ".fcpxmld" || head.Contains("<fcpxml", StringComparison.OrdinalIgnoreCase)) t = ReadFcpxml(text);
             else t = ReadXml(text);
             if (string.IsNullOrWhiteSpace(t.Name)) t.Name = System.IO.Path.GetFileNameWithoutExtension(file);
             Finish(t, folder);
             return t;
+        }
+
+        // ── Final Cut Pro X XML (FCPXML) ─────────────────────────────────────────────
+
+        public static ImportedTimeline ReadFcpxml(string text)
+        {
+            XDocument doc;
+            using (var r = XmlReader.Create(new StringReader(text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null }))
+                doc = XDocument.Load(r);
+
+            var root = doc.Root ?? throw new InvalidDataException("Empty XML document.");
+            if (!string.Equals(root.Name.LocalName, "fcpxml", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Not an FCPXML file.");
+
+            var formats = new Dictionary<string, double>(StringComparer.Ordinal);
+            var assets = new Dictionary<string, (string Path, string Name, bool HasVideo, bool HasAudio)>(StringComparer.Ordinal);
+
+            var resources = root.Element("resources");
+            if (resources != null)
+            {
+                foreach (var fmt in resources.Elements("format"))
+                {
+                    string id = (string)fmt.Attribute("id");
+                    double fd = ParseFcpxmlTime((string)fmt.Attribute("frameDuration"));
+                    if (!string.IsNullOrEmpty(id) && fd > 0) formats[id] = 1.0 / fd;
+                }
+                foreach (var asset in resources.Elements("asset"))
+                {
+                    string id = (string)asset.Attribute("id");
+                    if (string.IsNullOrEmpty(id)) continue;
+                    string src = (string)asset.Attribute("src")
+                                 ?? (string)asset.Element("media-rep")?.Attribute("src")
+                                 ?? "";
+                    string path = PathFromUrl(src);
+                    string aname = (string)asset.Attribute("name") ?? "";
+                    bool hv = ((string)asset.Attribute("hasVideo") ?? "1") != "0";
+                    bool ha = ((string)asset.Attribute("hasAudio") ?? "0") != "0";
+                    assets[id] = (path, aname, hv, ha);
+                }
+            }
+
+            var seq = root.Descendants("sequence").FirstOrDefault()
+                      ?? throw new InvalidDataException("No sequence in this FCPXML file.");
+            var proj = seq.Parent;
+            var evt = proj?.Parent;
+            string name = (string)proj?.Attribute("name") ?? (string)evt?.Attribute("name") ?? "";
+
+            double fps = 30;
+            string fmtId = (string)seq.Attribute("format");
+            if (!string.IsNullOrEmpty(fmtId) && formats.TryGetValue(fmtId, out double fRate) && fRate > 1)
+                fps = fRate;
+
+            var t = new ImportedTimeline { Name = name, Fps = fps };
+            var spine = seq.Element("spine");
+            if (spine == null) return t;
+
+            bool IsMuted(XElement el)
+            {
+                var adj = el.Element("adjust-volume");
+                if (adj == null) return false;
+                string amt = ((string)adj.Attribute("amount") ?? "").Replace("dB", "", StringComparison.OrdinalIgnoreCase).Trim();
+                return double.TryParse(amt, NumberStyles.Float, Inv, out double db) && db <= -90.0;
+            }
+
+            (string Path, string Name, bool HasVideo, bool HasAudio)? ResolveMedia(XElement el)
+            {
+                string r = (string)el.Attribute("ref");
+                if (!string.IsNullOrEmpty(r) && assets.TryGetValue(r, out var info)) return info;
+                foreach (string childTag in new[] { "video", "audio", "asset-clip" })
+                {
+                    var ch = el.Element(childTag);
+                    string cr = (string)ch?.Attribute("ref");
+                    if (!string.IsNullOrEmpty(cr) && assets.TryGetValue(cr, out var cinfo)) return cinfo;
+                }
+                return null;
+            }
+
+            void ReadAttachedChildren(XElement parent, double parentTlStart, double parentSrcStart)
+            {
+                foreach (var child in parent.Elements())
+                {
+                    string tag = child.Name.LocalName;
+                    if (tag == "transition") { t.Transitions++; continue; }
+                    if (tag is not ("asset-clip" or "clip" or "video" or "audio" or "gap" or "ref-clip" or "mc-clip" or "sync-clip"))
+                        continue;
+
+                    bool enabled = ((string)child.Attribute("enabled") ?? "1") != "0";
+                    double cOff = ParseFcpxmlTime((string)child.Attribute("offset"));
+                    double cStart = ParseFcpxmlTime((string)child.Attribute("start"));
+                    double cDur = ParseFcpxmlTime((string)child.Attribute("duration"));
+                    double cTlStart = Math.Max(0, parentTlStart + (cOff - parentSrcStart));
+
+                    if (!enabled)
+                    {
+                        t.Skipped++;
+                        continue;
+                    }
+                    if (tag == "gap")
+                    {
+                        ReadAttachedChildren(child, cTlStart, cStart);
+                        continue;
+                    }
+                    if (tag is "ref-clip" or "mc-clip" or "sync-clip")
+                    {
+                        t.Skipped++;
+                        ReadAttachedChildren(child, cTlStart, cStart);
+                        continue;
+                    }
+
+                    var media = ResolveMedia(child);
+                    if (media == null || string.IsNullOrEmpty(media.Value.Path) || cDur <= 0.001)
+                    {
+                        t.Skipped++;
+                        ReadAttachedChildren(child, cTlStart, cStart);
+                        continue;
+                    }
+
+                    int lane = int.TryParse((string)child.Attribute("lane"), NumberStyles.Integer, Inv, out int l) ? l : 0;
+                    bool audioOnly = tag == "audio" || (!media.Value.HasVideo && media.Value.HasAudio) || lane < 0;
+                    bool muted = IsMuted(child);
+                    string cname = (string)child.Attribute("name");
+                    if (string.IsNullOrWhiteSpace(cname)) cname = media.Value.Name;
+                    if (string.IsNullOrWhiteSpace(cname)) cname = System.IO.Path.GetFileName(media.Value.Path);
+
+                    t.Clips.Add(new ImportedClip
+                    {
+                        Name = cname,
+                        Path = media.Value.Path,
+                        Start = cTlStart,
+                        Duration = cDur,
+                        SourceOffset = cStart,
+                        TrackNumber = audioOnly ? Math.Max(1, Math.Abs(lane)) : 1 + Math.Max(0, lane),
+                        IsAudio = audioOnly,
+                        WithSound = !audioOnly && media.Value.HasAudio && !muted
+                    });
+
+                    ReadAttachedChildren(child, cTlStart, cStart);
+                }
+            }
+
+            double cursor = 0;
+            foreach (var el in spine.Elements())
+            {
+                string tag = el.Name.LocalName;
+                if (tag == "transition") { t.Transitions++; continue; }
+
+                double dur = ParseFcpxmlTime((string)el.Attribute("duration"));
+                string offAttr = (string)el.Attribute("offset");
+                double tlStart = !string.IsNullOrEmpty(offAttr) ? ParseFcpxmlTime(offAttr) : cursor;
+                double srcStart = ParseFcpxmlTime((string)el.Attribute("start"));
+                bool enabled = ((string)el.Attribute("enabled") ?? "1") != "0";
+
+                if (tag == "gap")
+                {
+                    ReadAttachedChildren(el, tlStart, srcStart);
+                    cursor = Math.Max(cursor, tlStart + dur);
+                    continue;
+                }
+                if (!enabled || tag is "ref-clip" or "mc-clip" or "sync-clip")
+                {
+                    t.Skipped++;
+                    ReadAttachedChildren(el, tlStart, srcStart);
+                    cursor = Math.Max(cursor, tlStart + dur);
+                    continue;
+                }
+                if (tag is not ("asset-clip" or "clip" or "video" or "audio"))
+                    continue;
+
+                var media = ResolveMedia(el);
+                if (media == null || string.IsNullOrEmpty(media.Value.Path) || dur <= 0.001)
+                {
+                    t.Skipped++;
+                    ReadAttachedChildren(el, tlStart, srcStart);
+                    cursor = Math.Max(cursor, tlStart + dur);
+                    continue;
+                }
+
+                bool audioOnly = tag == "audio" || (!media.Value.HasVideo && media.Value.HasAudio);
+                bool muted = IsMuted(el);
+                string cname = (string)el.Attribute("name");
+                if (string.IsNullOrWhiteSpace(cname)) cname = media.Value.Name;
+                if (string.IsNullOrWhiteSpace(cname)) cname = System.IO.Path.GetFileName(media.Value.Path);
+
+                t.Clips.Add(new ImportedClip
+                {
+                    Name = cname,
+                    Path = media.Value.Path,
+                    Start = tlStart,
+                    Duration = dur,
+                    SourceOffset = srcStart,
+                    TrackNumber = 1,
+                    IsAudio = audioOnly,
+                    WithSound = !audioOnly && media.Value.HasAudio && !muted
+                });
+
+                ReadAttachedChildren(el, tlStart, srcStart);
+                cursor = Math.Max(cursor, tlStart + dur);
+            }
+
+            return t;
+        }
+
+        internal static double ParseFcpxmlTime(string s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return 0;
+            s = s.Trim();
+            if (s.EndsWith("s", StringComparison.OrdinalIgnoreCase)) s = s.Substring(0, s.Length - 1);
+            int slash = s.IndexOf('/');
+            if (slash > 0)
+            {
+                if (double.TryParse(s.Substring(0, slash), NumberStyles.Float, Inv, out double num) &&
+                    double.TryParse(s.Substring(slash + 1), NumberStyles.Float, Inv, out double den) &&
+                    Math.Abs(den) > 1e-9)
+                    return num / den;
+                return 0;
+            }
+            return double.TryParse(s, NumberStyles.Float, Inv, out double v) ? v : 0;
         }
 
         // ── Final Cut Pro 7 XML ──────────────────────────────────────────────────────

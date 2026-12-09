@@ -198,6 +198,23 @@ namespace UltraVideoEditor
                 ".mp4" when codec == "H265_10" => $"-c:v libx265 -preset medium -crf {hevcCrf} -profile:v main10 -tag:v hvc1 -pix_fmt yuv420p10le -c:a copy -movflags +faststart",
                 _ => "-c copy"
             };
+            // v2.1: HDR10 (PQ) or HLG — H.265 10-bit in BT.2020 with the HDR signalling, made from the
+            // finished picture (SDR white placed at 203 nits, as broadcasters do); zscale does the colour
+            if (ext == ".mp4" && codec is "HDR10" or "HLG")
+            {
+                bool pq = codec == "HDR10";
+                string trc = pq ? "smpte2084" : "arib-std-b67";
+                string x265 = "repeat-headers=1:colorprim=bt2020:colormatrix=bt2020nc:transfer=" + trc +
+                              (pq ? ":hdr10=1:hdr10-opt=1:master-display=G(8500,39850)B(6550,2300)R(35400,14600)WP(15635,16450)L(10000000,1):max-cll=1000,400" : "");
+                string tags = $"-color_primaries bt2020 -color_trc {trc} -colorspace bt2020nc -color_range tv";
+                string vf = $"zscale=transferin=bt709:primariesin=bt709:matrixin=bt709:rangein=tv:transfer={(pq ? "smpte2084" : "arib-std-b67")}:primaries=bt2020:matrix=bt2020nc:range=tv:npl=203,format=yuv420p10le";
+                string hdr = $"-nostdin -y -i \"{mp4Path}\" -vf \"{vf}\" -c:v libx265 -preset medium -crf {hevcCrf} -profile:v main10 -x265-params \"{x265}\" {tags} -tag:v hvc1 -c:a copy -movflags +faststart \"{outPath}\"";
+                if (await RunFfmpegAsync(hdr, ct) && File.Exists(outPath) && new FileInfo(outPath).Length > 1000) return true;
+                // FFmpeg without zscale: the same file, only marked as HDR (the colours are not converted)
+                AppLog.Warn("HDR export: zscale not available, writing HDR signalling only");
+                string tagOnly = $"-nostdin -y -i \"{mp4Path}\" -vf format=yuv420p10le -c:v libx265 -preset medium -crf {hevcCrf} -profile:v main10 -x265-params \"{x265}\" {tags} -tag:v hvc1 -c:a copy -movflags +faststart \"{outPath}\"";
+                return await RunFfmpegAsync(tagOnly, ct) && File.Exists(outPath) && new FileInfo(outPath).Length > 1000;
+            }
             if (ext == ".mp4" && (codec == "H265" || codec == "H265_10") && useGpu)
             {
                 // the NVIDIA encoder first (much faster); the CPU encoder if it is not there

@@ -63,6 +63,12 @@ Clips downloaded from these services keep their own licence; check it before pub
 | [Google Gemini API](https://ai.google.dev/gemini-api/terms) | Optional, your own key from Google AI Studio; describes the pictures and translates. See Google's terms and pricing (free tier for the Flash models). |
 | Google Translate (text) | Free, no key; translates the English picture descriptions when no Gemini key is saved. |
 
+## Person mask model (only when you choose it)
+
+| Model | Licence |
+|---|---|
+| [U²-Net](https://github.com/xuebinqin/U-2-Net) human segmentation (`u2net_human_seg.onnx`), by Xuebin Qin et al., downloaded once from the [rembg](https://github.com/danielgatis/rembg) model release | Apache License 2.0 (U²-Net); rembg is MIT |
+
 ## Ambient sound library
 
 The ambient sound library the AI music video creator uses is **Adobe Audition's free sound effects**. It is not shipped with Ultra Video Editor: Adobe's licence allows using the sounds in your own productions, but not sharing the sound files as a standalone package. The installer (optional task) and *Help → Download the sound library from Adobe* download the categories Weather, Animals, Human Elements, Liquid and Water, Ambience 1 and Ambience 2 directly from Adobe's server, under Adobe's terms, and convert them to OGG on your computer: https://www.adobe.com/products/audition/offers/AdobeAuditionDLCSFX.html

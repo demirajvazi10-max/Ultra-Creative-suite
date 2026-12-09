@@ -43,6 +43,8 @@ namespace UltraVideoEditor
         public Func<double> PlayheadTime { get; set; }
         public Func<IEnumerable<double>> Markers { get; set; }
         public TimelineItem Selected { get; set; }
+        /// <summary>v2.1: all clips selected in the clip list (Ctrl or Shift click here, or in the list).</summary>
+        public Func<IEnumerable<TimelineItem>> SelectedSet { get; set; }
         public double PixelsPerSecond { get; set; } = 20;
         /// <summary>Horizontal scroll offset of the surrounding ScrollViewer (keeps the track names visible).</summary>
         public double ScrollOffset { get; set; }
@@ -56,6 +58,10 @@ namespace UltraVideoEditor
         public event Action<TimelineItem, double, int> ClipMoved;
         /// <summary>A clip edge was dropped: clip, new start, new in-point, new duration.</summary>
         public event Action<TimelineItem, double, double, double> ClipTrimmed;
+        /// <summary>v2.1: Ctrl+click (add or remove the clip) or Shift+click (everything from the selected clip to this one).</summary>
+        public event Action<TimelineItem, bool> ClipMultiClicked;
+        /// <summary>v2.1: right click on a clip (or empty place, item null) at a timeline time: show the clip menu.</summary>
+        public event Action<TimelineItem, double> ContextRequested;
         /// <summary>Ctrl+wheel: +1 zoom in, -1 zoom out.</summary>
         public event Action<int> ZoomRequested;
         /// <summary>Text for the info line under the timeline (hovered clip, drag result).</summary>
@@ -113,16 +119,38 @@ namespace UltraVideoEditor
             b.Freeze();
             return b;
         }
-        private static readonly Media.Brush BgBrush = B("#161616"), LaneBrush = B("#222226"), RulerBrush = B("#101010"),
-            VideoBrush = B("#2D5F9A"), ImageBrush = B("#3E7D4F"), AudioBrush = B("#7A4E9C"), TextBrush = B("#E8E8E8"),
-            DimText = B("#9A9A9A"), PlayheadBrush = B("#FF3B30"), MarkerBrush = B("#FFC107"), WaveBrush = B("#D9C6F0"),
-            SelBrush = B("#FFFFFF"), GhostBrush = B("#66FFFFFF"), LabelBg = B("#1C1C1C"), HiddenLaneBrush = B("#151518");
-        private static readonly Media.Pen TickPen = Frozen(new Media.Pen(B("#555555"), 1));
-        private static readonly Media.Pen SelPen = Frozen(new Media.Pen(SelBrush, 2));
-        private static readonly Media.Pen ClipPen = Frozen(new Media.Pen(B("#0D0D0D"), 1));
-        private static readonly Media.Pen PlayPen = Frozen(new Media.Pen(PlayheadBrush, 2));
-        private static readonly Media.Pen MarkerPen = Frozen(new Media.Pen(MarkerBrush, 1) { DashStyle = Media.DashStyles.Dash });
-        private static readonly Media.Pen WavePen = Frozen(new Media.Pen(WaveBrush, 1));
+        // v2.1: colours follow the program's theme (dark, light, high contrast); SetTheme switches them
+        private static Media.Brush BgBrush, LaneBrush, RulerBrush, VideoBrush, ImageBrush, AudioBrush, TextBrush,
+            DimText, PlayheadBrush, MarkerBrush, WaveBrush, SelBrush, GhostBrush, LabelBg, HiddenLaneBrush, VolBrush;
+        private static Media.Pen TickPen, SelPen, ClipPen, PlayPen, MarkerPen, WavePen, VolPen, MultiSelPen;
+        private static string _theme;
+
+        static GraphicTimeline() => SetTheme("dark");
+
+        /// <summary>v2.1: "dark", "light" or "contrast".</summary>
+        public static void SetTheme(string theme)
+        {
+            _theme = theme is "light" or "contrast" ? theme : "dark";
+            // background, lane, ruler, video, image, audio, text, dim text, playhead, marker, wave, selection, label, hidden lane, tick, clip edge, volume line
+            string[] c = _theme switch
+            {
+                "light" => new[] { "#F4F4F6", "#E2E4EA", "#FFFFFF", "#6FA3E0", "#7CC48D", "#B89AD6", "#151515", "#4A4A4A", "#D11A12", "#B57A00", "#3B2A55", "#000000", "#EAEAEE", "#D2D2D8", "#9A9A9A", "#5A5A5A", "#E06000" },
+                "contrast" => new[] { "#000000", "#101010", "#000000", "#0050FF", "#00A000", "#A000C8", "#FFFFFF", "#FFFF00", "#FF0000", "#FFFF00", "#FFFFFF", "#00FFFF", "#000000", "#303030", "#FFFFFF", "#FFFFFF", "#FFFF00" },
+                _ => new[] { "#161616", "#222226", "#101010", "#2D5F9A", "#3E7D4F", "#7A4E9C", "#E8E8E8", "#9A9A9A", "#FF3B30", "#FFC107", "#D9C6F0", "#FFFFFF", "#1C1C1C", "#151518", "#555555", "#0D0D0D", "#FFB74D" },
+            };
+            BgBrush = B(c[0]); LaneBrush = B(c[1]); RulerBrush = B(c[2]); VideoBrush = B(c[3]); ImageBrush = B(c[4]); AudioBrush = B(c[5]);
+            TextBrush = B(c[6]); DimText = B(c[7]); PlayheadBrush = B(c[8]); MarkerBrush = B(c[9]); WaveBrush = B(c[10]); SelBrush = B(c[11]);
+            LabelBg = B(c[12]); HiddenLaneBrush = B(c[13]); VolBrush = B(c[16]);
+            GhostBrush = B(_theme == "light" ? "#66000000" : "#66FFFFFF");
+            TickPen = Frozen(new Media.Pen(B(c[14]), 1));
+            SelPen = Frozen(new Media.Pen(SelBrush, 2));
+            MultiSelPen = Frozen(new Media.Pen(SelBrush, 2) { DashStyle = Media.DashStyles.Dash });
+            ClipPen = Frozen(new Media.Pen(B(c[15]), 1));
+            PlayPen = Frozen(new Media.Pen(PlayheadBrush, 2));
+            MarkerPen = Frozen(new Media.Pen(MarkerBrush, 1) { DashStyle = Media.DashStyles.Dash });
+            WavePen = Frozen(new Media.Pen(WaveBrush, 1));
+            VolPen = Frozen(new Media.Pen(VolBrush, 2));
+        }
         private static Media.Pen Frozen(Media.Pen p) { p.Freeze(); return p; }
 
         private Media.FormattedText Text(string s, double size, Media.Brush brush) =>
@@ -238,17 +266,45 @@ namespace UltraVideoEditor
 
             if (r.Right - textLeft > 24)
             {
-                string name = System.IO.Path.GetFileNameWithoutExtension(it.Name ?? "");
-                if (string.IsNullOrWhiteSpace(name)) name = it.Name ?? "";
+                string name = ClipNames.Display(it.Name);   // v2.1: in the program's language
+                if (System.IO.Path.HasExtension(name) && System.IO.Path.GetExtension(name).Length <= 5 && name.IndexOf(':') < 0)
+                    name = System.IO.Path.GetFileNameWithoutExtension(name);
                 dc.DrawText(Text(name, 11, TextBrush), new WPoint(textLeft, r.Top + 3));
                 string sub = TimeSpan.FromSeconds(Math.Max(0, dur)).ToString(@"m\:ss\.f");
                 if (AudioAutomation.HasCurve(it)) sub += "  ∿";
                 if (it.FrameDescriptions != null && it.FrameDescriptions.Count > 0) sub += "  👁";
                 dc.DrawText(Text(sub, 9.5, DimText), new WPoint(textLeft, r.Bottom - 15));
             }
+            DrawVolumeLine(dc, it, r, dur);   // v2.1: volume points as a line
             dc.Pop();
+            var inner = new System.Windows.Rect(r.Left + 1, r.Top + 1, Math.Max(1, r.Width - 2), r.Height - 2);
             if (ReferenceEquals(it, Selected))
-                dc.DrawRoundedRectangle(null, SelPen, new System.Windows.Rect(r.Left + 1, r.Top + 1, Math.Max(1, r.Width - 2), r.Height - 2), 3, 3);
+                dc.DrawRoundedRectangle(null, SelPen, inner, 3, 3);
+            else if (SelectedSet?.Invoke()?.Contains(it) == true)
+                dc.DrawRoundedRectangle(null, MultiSelPen, inner, 3, 3);   // v2.1: also selected (Ctrl/Shift)
+        }
+
+        /// <summary>v2.1: the clip's volume points drawn as a line (top of the block = 200 %, middle = 100 %).</summary>
+        private void DrawVolumeLine(Media.DrawingContext dc, TimelineItem it, System.Windows.Rect r, double dur)
+        {
+            if (!AudioAutomation.HasCurve(it) || dur <= 0.01) return;
+            double Y(double vol) => r.Bottom - 3 - Math.Clamp(vol, 0, 200) / 200.0 * (r.Height - 6);
+            var geo = new Media.StreamGeometry();
+            using (var g = geo.Open())
+            {
+                double step = Math.Max(0.05, 3 / PixelsPerSecond);
+                g.BeginFigure(new WPoint(r.Left, Y(AudioAutomation.VolumeAt(it, 0))), false, false);
+                for (double t = step; t <= dur; t += step)
+                    g.LineTo(new WPoint(r.Left + t * PixelsPerSecond, Y(AudioAutomation.VolumeAt(it, t))), true, false);
+                g.LineTo(new WPoint(r.Right, Y(AudioAutomation.VolumeAt(it, dur))), true, false);
+            }
+            geo.Freeze();
+            dc.DrawGeometry(null, VolPen, geo);
+            foreach (var p in it.VolumePoints)
+            {
+                if (p.Time < 0 || p.Time > dur) continue;
+                dc.DrawEllipse(VolBrush, null, new WPoint(r.Left + p.Time * PixelsPerSecond, Y(p.Volume)), 3, 3);
+            }
         }
 
         private void DrawWave(Media.DrawingContext dc, TimelineItem it, System.Windows.Rect r, double offset, double dur, bool full)
@@ -306,6 +362,14 @@ namespace UltraVideoEditor
             if (item == null)
             {
                 TimeClicked?.Invoke(T(p.X));
+                e.Handled = true;
+                return;
+            }
+            // v2.1: Ctrl+click adds or removes a clip from the selection, Shift+click selects a range
+            var mods = WInput.Keyboard.Modifiers;
+            if (mods == WInput.ModifierKeys.Control || mods == WInput.ModifierKeys.Shift)
+            {
+                ClipMultiClicked?.Invoke(item, mods == WInput.ModifierKeys.Shift);
                 e.Handled = true;
                 return;
             }
@@ -422,7 +486,13 @@ namespace UltraVideoEditor
         protected override void OnMouseRightButtonDown(WInput.MouseButtonEventArgs e)
         {
             base.OnMouseRightButtonDown(e);
-            if (_drag != DragKind.None) { EndDrag(); e.Handled = true; }   // cancel the drag
+            if (_drag != DragKind.None) { EndDrag(); e.Handled = true; return; }   // cancel the drag
+            // v2.1: right click opens the clip menu
+            var p = e.GetPosition(this);
+            if (p.X < ScrollOffset + LabelWidth) return;
+            var (item, _) = HitTest(p);
+            ContextRequested?.Invoke(item, T(p.X));
+            e.Handled = true;
         }
 
         protected override void OnLostMouseCapture(WInput.MouseEventArgs e)

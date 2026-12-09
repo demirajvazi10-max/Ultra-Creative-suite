@@ -23,18 +23,34 @@
             <MenuItem x:Name="mnuFile" Tag="mw_file_menu">
                 <MenuItem x:Name="mnuNew" Tag="mw_new" InputGestureText="Ctrl+N" Click="NewProject_Click"/>
                 <MenuItem x:Name="mnuOpen" Tag="mw_open" InputGestureText="Ctrl+O" Click="LoadProject_Click"/>
+                <MenuItem x:Name="mnuOpenFromVideo" Tag="piv_mnu" Click="OpenProjectFromVideo_Click"/>
                 <Separator/>
                 <MenuItem x:Name="mnuSave" Tag="menu_save_project" InputGestureText="Ctrl+S" Click="SaveProject_Click"/>
                 <MenuItem x:Name="mnuSaveAs" Tag="menu_save_as" InputGestureText="F12" Click="SaveAsProject_Click"/>
+                <!-- v2.1: a project several people work on, in a shared folder -->
+                <MenuItem x:Name="mnuSharedMenu" Tag="collab_submenu">
+                    <MenuItem x:Name="mnuShareProject" Tag="collab_mnu_share" IsCheckable="True" Click="ShareProject_Click"/>
+                    <MenuItem x:Name="mnuWhoHasProject" Tag="collab_mnu_who" InputGestureText="Ctrl+Alt+Shift+W" Click="WhoHasProject_Click"/>
+                    <MenuItem x:Name="mnuVersionHistory" Tag="collab_mnu_history" InputGestureText="Ctrl+Alt+Shift+H" Click="VersionHistory_Click"/>
+                    <MenuItem x:Name="mnuReloadLatest" Tag="collab_mnu_reload" Click="ReloadLatest_Click"/>
+                </MenuItem>
                 <Separator/>
-                <MenuItem x:Name="mnuExport" Tag="mw_export" InputGestureText="Ctrl+E" Click="FinalRender_Click"/>
-                <MenuItem x:Name="mnuExportClip" Tag="mnu_export_clip" InputGestureText="Ctrl+Alt+Shift+E" Click="ExportSelectedClip_Click"/>
-                <MenuItem x:Name="mnuExportMarkers" Tag="mnu_export_markers" InputGestureText="Ctrl+Alt+Shift+B" Click="ExportBetweenMarkers_Click"/>
-                <MenuItem x:Name="mnuExportOptions" Tag="mnu_export_options" Click="ShowExportOptions_Click"/>
-                <MenuItem x:Name="mnuExportMulti" Tag="📱|mnu_export_multi" Click="ExportMultiFormat_Click"/>
-                <MenuItem x:Name="mnuExportOtio" Tag="mnu_export_otio" Click="ExportOtio_Click"/>
-                <MenuItem x:Name="mnuExportEdl" Tag="mnu_export_edl" Click="ExportEdl_Click"/>
-                <MenuItem Tag="mnu_export_xml" Click="ExportXml_Click"/>
+                <!-- v2.1: every export in one submenu -->
+                <MenuItem x:Name="mnuExportMenu" Tag="mnu_export_submenu">
+                    <MenuItem x:Name="mnuExport" Tag="mw_export" InputGestureText="Ctrl+E" Click="FinalRender_Click"/>
+                    <MenuItem x:Name="mnuExportClip" Tag="mnu_export_clip" InputGestureText="Ctrl+Alt+Shift+E" Click="ExportSelectedClip_Click"/>
+                    <MenuItem x:Name="mnuExportMarkers" Tag="mnu_export_markers" InputGestureText="Ctrl+Alt+Shift+B" Click="ExportBetweenMarkers_Click"/>
+                    <MenuItem x:Name="mnuExportMulti" Tag="📱|mnu_export_multi" Click="ExportMultiFormat_Click"/>
+                    <Separator/>
+                    <MenuItem x:Name="mnuExportOptions" Tag="mnu_export_options" Click="ShowExportOptions_Click"/>
+                    <MenuItem x:Name="mnuPrePublish" Tag="ppc_mnu" InputGestureText="Ctrl+Alt+Shift+F" Click="PrePublishCheck_Click"/>
+                    <Separator/>
+                    <MenuItem x:Name="mnuExportOtio" Tag="mnu_export_otio" Click="ExportOtio_Click"/>
+                    <MenuItem x:Name="mnuExportEdl" Tag="mnu_export_edl" Click="ExportEdl_Click"/>
+                    <MenuItem Tag="mnu_export_xml" Click="ExportXml_Click"/>
+                    <MenuItem Tag="mnu_export_fcpxml" Click="ExportFcpxml_Click"/>
+                    <MenuItem Tag="mnu_export_aaf" Click="ExportAaf_Click"/>
+                </MenuItem>
                 <MenuItem Tag="imp_mnu" InputGestureText="Ctrl+Alt+Shift+I" Click="ImportTimeline_Click"/>
                 <Separator/>
                 <MenuItem x:Name="mnuExit" Tag="mnu_exit" InputGestureText="Alt+F4" Click="Exit_Click"/>
@@ -60,6 +76,8 @@
                 <MenuItem x:Name="mnuEdgeEndEarlier" Tag="mnu_edge_end_earlier" InputGestureText="Ctrl+Shift+]" Click="EdgeEndEarlier_Click"/>
                 <MenuItem x:Name="mnuWhereAmI" Tag="mnu_where_am_i" InputGestureText="F4" Click="WhereAmI_Click"/>
                 <MenuItem x:Name="mnuClipEffects" Tag="🎨|mnu_clip_effects" InputGestureText="Ctrl+Alt+E" Click="OpenClipEffects_Click"/>
+                <MenuItem Tag="mnu_nodes" InputGestureText="Ctrl+Alt+Shift+C" Click="NodeGrading_Click"/>
+                <MenuItem Tag="mnu_kf_curve" InputGestureText="Ctrl+Alt+Shift+K" Click="KeyframeCurve_Click"/>
                 <MenuItem x:Name="mnuTitle" Tag="🔤|mnu_title" InputGestureText="Ctrl+Alt+T" Click="OpenTitle_Click"/>
                 <MenuItem x:Name="mnuSlipEarlier" Tag="mnu_slip_earlier" InputGestureText="Alt+[" Click="SlipEarlier_Click"/>
                 <MenuItem x:Name="mnuSlipLater" Tag="mnu_slip_later" InputGestureText="Alt+]" Click="SlipLater_Click"/>
@@ -78,6 +96,14 @@
                 <MenuItem Tag="mixa_mnu_read" Click="ReadTrackVolume_Click"/>
                 <MenuItem Tag="mixa_mnu_remove" Click="RemoveTrackVolumePoint_Click"/>
                 <MenuItem Tag="mixa_mnu_clear" Click="ClearTrackVolume_Click"/>
+                <!-- v2.1: automation of pan, echo, compressor and EQ (MainWindow.Mixer.cs) -->
+                <MenuItem Tag="mxe_lane_pan" InputGestureText="Ctrl+Alt+Shift+P" Click="TrackPanPoint_Click"/>
+                <MenuItem Tag="mxe_lane_reverb" InputGestureText="Ctrl+Alt+Shift+R" Click="TrackReverbPoint_Click"/>
+                <MenuItem Tag="mxe_lane_comp" InputGestureText="Ctrl+Alt+Shift+T" Click="TrackCompressorPoint_Click"/>
+                <MenuItem Tag="mxe_pick_band_lbl" InputGestureText="Ctrl+Alt+Shift+Q" Click="TrackEqPoint_Click"/>
+                <MenuItem Tag="mxe_btn_automation" InputGestureText="Ctrl+Alt+Shift+A" Click="OpenTrackAutomation_Click"/>
+                <Separator/>
+                <MenuItem Tag="trl_mnu_library" InputGestureText="Ctrl+Alt+Shift+L" Click="AddTransitionBetweenSpecific_Click"/>
                 <Separator/>
                 <MenuItem x:Name="mnuSelectAll" Tag="mnu_select_all" InputGestureText="Ctrl+A" Click="SelectAll_Click"/>
             </MenuItem>
@@ -152,6 +178,9 @@
                 <MenuItem Tag="sr_mnu" InputGestureText="Ctrl+Alt+Shift+S" Click="SpeedRamp_Click"/>
                 <MenuItem Tag="cmp_mnu_make" InputGestureText="Ctrl+Alt+G" Click="MakeCompound_Click"/>
                 <MenuItem Tag="cmp_mnu_break" InputGestureText="Ctrl+Alt+Shift+G" Click="BreakCompound_Click"/>
+                <MenuItem Tag="mnu_cmp_open" InputGestureText="Ctrl+Alt+Enter" Click="OpenCompoundForEditing_Click"/>
+                <MenuItem Tag="mnu_cmp_close" Click="CloseCompoundSave_Click"/>
+                <MenuItem Tag="mnu_cmp_discard" Click="CloseCompoundDiscard_Click"/>
                 <MenuItem x:Name="mnuPlayMix" Tag="🎧|mnu_play_mix" InputGestureText="Ctrl+Shift+Space" Click="PlayMix_Click"/>
                 <MenuItem x:Name="mnuPreviewVideo" Tag="🎬|mnu_preview_video" InputGestureText="Ctrl+Alt+Space" Click="PreviewVideo_Click"/>
                 <MenuItem Tag="live_mnu_size" InputGestureText="Ctrl+Alt+Shift+Space" Click="CycleLiveSize_Click"/>
@@ -179,6 +208,7 @@
                 <MenuItem x:Name="mnuGenerateFrames" Tag="mw_generate_frames" Click="GenerateAI_Click"/>
                 <MenuItem x:Name="mnuTranscribe" Tag="mnu_transcribe" Click="TranscribeAudio_Click"/>
                 <MenuItem x:Name="mnuSyncLyrics" Tag="mnu_sync_lyrics" Click="SyncLyrics_Click"/>
+                <MenuItem x:Name="mnuLyricMontage" Tag="lyr_mnu" InputGestureText="Ctrl+Alt+Shift+Y" Click="LyricMontage_Click"/>
                 <MenuItem x:Name="mnuAddSyncSubs" Tag="mnu_add_sync_subs" Click="AddSyncedSubtitles_Click"/>
                 <Separator/>
                 <MenuItem x:Name="mnuHighlightEngine"
@@ -240,12 +270,12 @@
                 <MenuItem x:Name="mnuMarkers" Tag="mnu_markers" Click="ShowMarkersDialog_Click"/>
                 <Separator/>
                 <MenuItem x:Name="mnuGPU" Tag="gpu_acceleration" IsCheckable="True" IsChecked="True" Click="ToggleGPUAcceleration_Click"/>
-                <MenuItem x:Name="mnuMediaProviders"
-                          Header="🌐 Media Providers (API keys)"
-                          Click="MnuMediaProviders_Click"
-                          AutomationProperties.Name="Media provider settings — Pixabay, Pexels, Coverr"/>
+                <MenuItem x:Name="mnuMediaProviders" Tag="🌐|mnu_media_providers" Click="MnuMediaProviders_Click"/>
+                <MenuItem x:Name="mnuVoiceCommand" Tag="🎙|vc_mnu" InputGestureText="F9" Click="VoiceCommand_Click"/>
+                <MenuItem x:Name="mnuHapticToggle" Tag="hap_mnu_toggle" InputGestureText="Ctrl+Alt+Shift+U" Click="ToggleHaptics_Click"/>
+                <MenuItem x:Name="mnuHapticSettings" Tag="hap_mnu_settings" Click="HapticSettings_Click"/>
                 <Separator/>
-                <MenuItem x:Name="mnuSettings" Tag="mw_settings" Click="ShowPreferences_Click"/>
+                <MenuItem x:Name="mnuSettings" Tag="mw_settings" InputGestureText="Ctrl+," Click="ShowPreferences_Click"/>
             </MenuItem>
             <MenuItem x:Name="mnuHelp" Tag="mw_help_menu">
                 <MenuItem x:Name="mnuShortcuts" Tag="mnu_shortcuts" InputGestureText="F1" Click="ShowHelp_Click"/>
@@ -532,6 +562,7 @@
                         <TextBlock x:Name="txtTransitionDuration" Text="Effect duration (s):" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                         <Slider x:Name="sldTransitionDuration" Minimum="0.5" Maximum="5" Value="1" Width="150" Margin="10,0" TickFrequency="0.5" TickPlacement="BottomRight" ValueChanged="sldTransitionDuration_ValueChanged" AutomationProperties.Name="Transition duration in seconds"/>
                         <TextBlock x:Name="txtTransitionDurationValue" Text="1.0 s" Foreground="Yellow" Margin="10,0" VerticalAlignment="Center"/>
+                        <Button x:Name="btnTransitionLibrary" Content="📚 Transition library..." Click="AddTransitionBetweenSpecific_Click" Margin="10,0" Padding="10,2"/>
                     </StackPanel>
                     <ListBox x:Name="lstTransitions" Grid.Row="2" Background="{DynamicResource PanelBg}" Foreground="{DynamicResource TextPrimary}" SelectionChanged="Transition_Selected" Margin="0,0,0,10">
                         <ListBox.ContextMenu>

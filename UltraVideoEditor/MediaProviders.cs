@@ -846,7 +846,8 @@ namespace UltraVideoEditor
             var result = new List<JsonMediaProvider>();
             if (!Directory.Exists(ProvidersDir)) return result;
 
-            foreach (var file in Directory.GetFiles(ProvidersDir, "*.iskraprovider"))
+            // v2.1: .ultraprovider, and the older .iskraprovider files keep working
+            foreach (var file in Directory.GetFiles(ProvidersDir, "*.ultraprovider").Concat(Directory.GetFiles(ProvidersDir, "*.iskraprovider")))
             {
                 try
                 {

@@ -654,7 +654,9 @@ namespace UltraVideoEditor
 
                         // v1.4: the Effects tab (brightness, contrast, blur) and the clip speed now
                         // reach the render. Before, they were stored on the clip and never used.
-                        string userFx = VideoEffects.GetFFmpegFilter(item.VideoEffect, includeSpeed: false);
+                        // v2.1: a colour window may follow the tracked object (file time = in-point + t × speed)
+                        string userFx = VideoEffects.GetFFmpegFilter(item.VideoEffect, includeSpeed: false,
+                            PowerWindow.Follow(item, item.SourceOffset, Math.Clamp(item.VideoEffect?.Speed ?? 1.0, 0.25, 4.0)));
                         if (!string.IsNullOrEmpty(userFx)) videoVf += "," + userFx;
                         double clipSpeed = Math.Clamp(item.VideoEffect?.Speed ?? 1.0, 0.25, 4.0);
                         string speedVf = Math.Abs(clipSpeed - 1.0) > 0.001
@@ -796,11 +798,11 @@ namespace UltraVideoEditor
                 // v1.4: the sound of your own video clips. Before, every video was rendered with
                 // "-an" and only separate audio clips were heard — a recording of the children
                 // talking or singing came out silent. AI creator clips (stock footage) stay silent,
-                // as do muted clips (volume 0) and clips with a changed speed.
+                // as do muted clips (volume 0). v2.1: a clip with a changed speed keeps its sound
+                // (faster or slower, see SpeedAudio); only a speed ramp stays silent.
                 var ownSoundClips = new List<TimelineItem>();
                 foreach (var v in sortedItems.Where(i => (i.Type == "Video" || i.IsVideo) && !i.IsImage &&
-                                                         !IsAiCreatorClip(i) && i.Volume > 0 &&
-                                                         Math.Abs((i.VideoEffect?.Speed ?? 1.0) - 1.0) < 0.001 && !SpeedRamp.Has(i) &&
+                                                         !IsAiCreatorClip(i) && i.Volume > 0 && SpeedAudio.CanPlay(i) &&
                                                          !string.IsNullOrEmpty(i.Path) && File.Exists(i.Path)))
                 {
                     if (await ExportHelpers.HasAudioAsync(v.Path, cancellationToken))
@@ -1030,7 +1032,7 @@ namespace UltraVideoEditor
                     bool mainCurve = AudioAutomation.HasCurve(audio);
                     bool mainVolChanged = Math.Abs(mainVol - 1.0) > 0.005 || mainCurve;
                     string mainFx = AudioEffects.GetFFmpegFilter(audio.AudioFx, audio.Duration);
-                    string mainTrack = TrackMixer.Filter(audio.TrackIndex);   // v2.0: the track mixer
+                    string mainTrack = TrackMixer.Filter(audio.TrackIndex, MixTag());   // v2.0: the track mixer; v2.1: own tag for echo automation
                     if (mainAudioDelay > 0.01 || mainAudioIn > 0.01 || mainVolChanged || mainFx.Length > 0 || mainTrack.Length > 0)
                     {
                         string placedAudio = Path.Combine(tempDir, "audio_placed.wav");
@@ -1587,13 +1589,15 @@ namespace UltraVideoEditor
                         string clipVol = AudioAutomation.HasCurve(clip)
                             ? AudioAutomation.VolumeFilter(clip, clip.Start)
                             : $"volume={vol.ToString("F2", CultureInfo.InvariantCulture)}";
+                        string clipTempo = SpeedAudio.Tempo(clip);   // v2.1: sound at the clip's speed
                         filterParts.Add(
                             $"[{idx}:a]" +
+                            (clipTempo.Length > 0 ? clipTempo + "," : "") +
                             (clipFx.Length > 0 ? clipFx + "," : "") +
                             $"adelay={delayMs}|{delayMs}," +
                             $"atrim=end={trimEnd.ToString("F3", CultureInfo.InvariantCulture)}," +
                             clipVol +
-                            (TrackMixer.Filter(clip.TrackIndex) is string tf && tf.Length > 0 ? "," + tf : "") +   // v2.0: track mixer
+                            (TrackMixer.Filter(clip.TrackIndex, MixTag()) is string tf && tf.Length > 0 ? "," + tf : "") +   // v2.0: track mixer
                             $"[sa{idx}]");
                         idx++;
                     }
@@ -2014,13 +2018,19 @@ namespace UltraVideoEditor
         }
 
         /// <summary>Transition names FFmpeg's xfade filter accepts (FFmpeg 5.1+).</summary>
+        /// <summary>v2.1: true when FFmpeg's xfade filter knows this transition name (used by the transition library).</summary>
+        public static bool IsValidXfade(string name) => ValidXfadeNames.Contains(name ?? "");
+
         private static readonly HashSet<string> ValidXfadeNames = new HashSet<string>(StringComparer.Ordinal)
         {
             "fade", "wipeleft", "wiperight", "wipeup", "wipedown", "slideleft", "slideright", "slideup", "slidedown",
             "circlecrop", "rectcrop", "distance", "fadeblack", "fadewhite", "radial", "smoothleft", "smoothright",
             "smoothup", "smoothdown", "circleopen", "circleclose", "vertopen", "vertclose", "horzopen", "horzclose",
             "dissolve", "pixelize", "diagtl", "diagtr", "diagbl", "diagbr", "hlslice", "hrslice", "vuslice", "vdslice",
-            "hblur", "fadegrays", "wipetl", "wipetr", "wipebl", "wipebr", "squeezeh", "squeezev", "zoomin"
+            "hblur", "fadegrays", "wipetl", "wipetr", "wipebl", "wipebr", "squeezeh", "squeezev", "zoomin",
+            // v2.1: added in FFmpeg 7 (the installer downloads a current FFmpeg)
+            "fadefast", "fadeslow", "hlwind", "hrwind", "vuwind", "vdwind",
+            "coverleft", "coverright", "coverup", "coverdown", "revealleft", "revealright", "revealup", "revealdown"
         };
 
         // ══════════════════════════════════════════════════════════════════════════
@@ -2489,6 +2499,11 @@ namespace UltraVideoEditor
         /// <summary>v2.0 — a quick preview of the whole video: the slow smooth slow motion is left out.</summary>
         public bool PreviewMode { get; set; }
 
+        private static int _mixTagN;
+
+        /// <summary>v2.1 — a label unique in the whole filter graph, so a track's automated echo (a wet/dry split) never collides.</summary>
+        internal static string MixTag() => "mt" + System.Threading.Interlocked.Increment(ref _mixTagN);
+
         internal static CompositeClip ToComposite(TimelineItem i) => new CompositeClip
         {
             Name = i.Name ?? "",
@@ -2498,7 +2513,7 @@ namespace UltraVideoEditor
             SourceOffset = i.SourceOffset,
             IsImage = i.IsImage || i.Type == "Image",
             Volume = i.Volume,
-            TrackFx = TrackMixer.Filter(i.TrackIndex),   // v2.0: the track mixer (volume, automation, mute, solo, EQ, effects)
+            TrackFx = TrackMixer.Filter(i.TrackIndex, MixTag()),   // v2.0: the track mixer (volume, automation, mute, solo, EQ, effects)
             Track = i.TrackIndex,
             Layer = i.Layer,
             LutPath = i.LutPath,
@@ -2508,7 +2523,7 @@ namespace UltraVideoEditor
             Speed = TrackSet.IsLayer(i.TrackIndex) ? 1.0 : Math.Clamp(SpeedRamp.Has(i) ? SpeedRamp.Average(i) : i.VideoEffect?.Speed is double sp && sp > 0.01 ? sp : 1.0, 0.1, 10),
             Keyframes = (i.Keyframes ?? new List<AnimationKeyframe>()).Select(k => new CompositeKeyframe
             {
-                Time = k.Time, Zoom = k.Zoom, Rotation = k.Rotation, X = k.X, Y = k.Y, Opacity = k.Opacity, Easing = k.Easing ?? "Linear"
+                Time = k.Time, Zoom = k.Zoom, Rotation = k.Rotation, X = k.X, Y = k.Y, Opacity = k.Opacity, Easing = k.Easing ?? "Linear", Curve = k.Curve ?? ""
             }).ToList()
         };
 

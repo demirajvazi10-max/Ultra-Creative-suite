@@ -27,6 +27,10 @@ namespace UltraVideoEditor
         private readonly WControls.TextBox _points;
         private readonly WControls.Slider _x, _y, _size, _opacity, _similarity;
         private readonly WControls.CheckBox _audio, _moveToLayer;
+        private readonly WControls.TextBox _keyColor;                 // v2.1: the better keyer
+        private readonly WControls.Slider _keySoft;
+        private readonly WControls.CheckBox _keySpill;
+        private readonly WControls.Button _keyPick;
         private readonly WControls.TextBox _lut;
         private readonly WControls.TextBlock _status;
 
@@ -115,12 +119,24 @@ namespace UltraVideoEditor
             _follows.IsEnabled = hasPath;
             panel.Children.Add(_follows);
 
-            _key = UiKit.Combo((L("lay_key_off"), ""), (L("lay_key_green"), "green"), (L("lay_key_blue"), "blue"));
+            _key = UiKit.Combo((L("lay_key_off"), ""), (L("lay_key_green"), "green"), (L("lay_key_blue"), "blue"), (L("lay_key_custom"), "custom"));
             UiKit.Select(_key, ls.ChromaKey ?? "");
             panel.Children.Add(UiKit.Labelled(L("lay_lbl_key"), _key));
 
             _similarity = UiKit.Slider(5, 60, Math.Round(Math.Clamp(ls.KeySimilarity, 0.05, 0.6) * 100), 1);
             panel.Children.Add(UiKit.Labelled(L("lay_lbl_similarity"), _similarity));
+            // v2.1: the better keyer — own colour (picked from the picture or typed), soft edge, spill
+            _keyColor = new WControls.TextBox { Text = ls.KeyColor ?? "", MinWidth = 160, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+            panel.Children.Add(UiKit.Labelled(L("lay_lbl_key_color"), _keyColor));
+            _keyPick = UiKit.Btn(L("lay_btn_key_pick"));
+            _keyPick.Click += async (s, e) => await PickKeyColourAsync();
+            panel.Children.Add(_keyPick);
+            _keySoft = UiKit.Slider(0, 50, Math.Clamp(ls.KeySoftness, 0, 50), 1);
+            panel.Children.Add(UiKit.Labelled(L("lay_lbl_key_soft"), _keySoft));
+            _keySpill = UiKit.Check(L("lay_chk_key_spill"), ls.KeySpill);
+            panel.Children.Add(_keySpill);
+            _key.SelectionChanged += (s, e) => UpdateKeyEnabled();
+            UpdateKeyEnabled();
 
             _audio = UiKit.Check(L("lay_chk_audio"), ls.KeepAudio);
             panel.Children.Add(_audio);
@@ -171,7 +187,7 @@ namespace UltraVideoEditor
 
             _position.SelectionChanged += (s, e) => UpdateEnabled();
             _key.SelectionChanged += (s, e) => UpdateEnabled();
-            _mask.SelectionChanged += (s, e) => UpdateEnabled();
+            _mask.SelectionChanged += async (s, e) => { UpdateEnabled(); await OfferPersonModelAsync(); };   // v2.1
             _moves.Checked += (s, e) => UpdateEnabled(); _moves.Unchecked += (s, e) => UpdateEnabled();
             _follows.Checked += (s, e) => UpdateEnabled(); _follows.Unchecked += (s, e) => UpdateEnabled();
             UpdateEnabled();
@@ -224,6 +240,9 @@ namespace UltraVideoEditor
             ls.Opacity = _opacity.Value / 100.0;
             ls.ChromaKey = UiKit.Tag(_key) as string ?? "";
             ls.KeySimilarity = _similarity.Value / 100.0;
+            ls.KeyColor = (_keyColor.Text ?? "").Trim();   // v2.1
+            ls.KeySoftness = _keySoft.Value;
+            ls.KeySpill = _keySpill.IsChecked == true;
             ls.KeepAudio = _audio.IsChecked == true;
             ls.BlendMode = UiKit.Tag(_blend) as string ?? "Normal";
             ls.Mask = UiKit.Tag(_mask) as string ?? "None";
@@ -250,7 +269,7 @@ namespace UltraVideoEditor
                 "Custom" => LF("lay_desc_custom", Math.Round(ls.X), Math.Round(ls.Y)), _ => L("lay_pos_full")
             };
             string s = LF("lay_desc", pos, Math.Round(ls.Position == "Full" ? 100 : ls.Size), Math.Round(ls.Opacity * 100));
-            if (!string.IsNullOrEmpty(ls.ChromaKey)) s += ", " + (ls.ChromaKey == "blue" ? L("lay_key_blue") : L("lay_key_green"));
+            if (!string.IsNullOrEmpty(ls.ChromaKey)) s += ", " + (ls.ChromaKey == "blue" ? L("lay_key_blue") : ls.ChromaKey == "custom" ? L("lay_key_custom") : L("lay_key_green"));
             if (!string.IsNullOrEmpty(ls.BlendMode) && ls.BlendMode != "Normal") s += ", " + LF("lay_desc_blend", L("lay_blend_" + ls.BlendMode.ToLowerInvariant()));
             if (MaskShapes.IsShape(ls.Mask))
             {
@@ -261,6 +280,45 @@ namespace UltraVideoEditor
             }
             if (!string.IsNullOrEmpty(item.LutPath)) s += ", LUT " + Path.GetFileName(item.LutPath);
             return s;
+        }
+
+        /// <summary>v2.1: the person mask needs its model once; it is offered when that mask is chosen.</summary>
+        private async Task OfferPersonModelAsync()
+        {
+            if ((UiKit.Tag(_mask) as string) != "Person") return;
+            if (PersonMask.ModelReady) { Say(L("lay_person_ready")); return; }
+            var answer = System.Windows.MessageBox.Show(this, L("lay_person_download_ask"), L("lay_person_title"),
+                                                        MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (answer != MessageBoxResult.Yes) { Say(L("lay_person_not_downloaded")); return; }
+            Say(L("lay_person_downloading"));
+            var progress = new Progress<int>(p => Say(LF("lay_person_progress", p)));
+            bool ok = await PersonMask.DownloadModelAsync(progress, System.Threading.CancellationToken.None);
+            Say(L(ok ? "lay_person_ready" : "lay_person_download_failed"));
+        }
+
+        /// <summary>v2.1: the colour fields of the keyer are only used for an own key colour.</summary>
+        private void UpdateKeyEnabled()
+        {
+            string k = UiKit.Tag(_key) as string ?? "";
+            _keyColor.IsEnabled = _keyPick.IsEnabled = k == "custom";
+            _keySoft.IsEnabled = _keySpill.IsEnabled = _similarity.IsEnabled = k.Length > 0;
+        }
+
+        /// <summary>v2.1: the key colour is taken from the edge of the clip's picture (where the screen usually is).</summary>
+        private async Task PickKeyColourAsync()
+        {
+            if (string.IsNullOrEmpty(_item.Path)) return;
+            try
+            {
+                Say(L("lay_key_picking"));
+                double t = _item.IsImage ? 0 : _item.SourceOffset + 0.5;
+                var c = await ColorAnalyzer.PickAsync(_item.Path, t, _item.IsImage, "TopLeft", System.Threading.CancellationToken.None);
+                if (c is not { } rgb) { Say(L("lay_key_pick_failed")); return; }
+                _keyColor.Text = $"#{rgb.R:X2}{rgb.G:X2}{rgb.B:X2}";
+                UiKit.Select(_key, "custom");
+                Say(LF("lay_key_picked", ColorAnalyzer.NameColour(rgb.R, rgb.G, rgb.B), _keyColor.Text));
+            }
+            catch (Exception ex) { AppLog.Error("Picking the key colour", ex); Say(L("lay_key_pick_failed")); }
         }
 
         private void Say(string text) => UiKit.Announce(_status, text);

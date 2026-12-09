@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace UltraVideoEditor
 {
-    public static class LanguageManager
+    public static partial class LanguageManager
     {
         /// <summary>
         /// v1.4 — the interface language ("sr", "en", "de"), readable from ANY thread.
@@ -1485,7 +1485,7 @@ namespace UltraVideoEditor
             sr["lx_batch_export_2e1cc"] = "Grupni izvoz";
             sr["lx_the_batch_export_is_running_24423"] = "Grupni izvoz je u toku. Da ga prekinem?";
             sr["lx_cancel_77dfd"] = "Otkaži";
-            sr["lx_choose_iskra_projects_b5686"] = "Izaberite Iskra projekte";
+            sr["lx_choose_iskra_projects_b5686"] = "Izaberite projekte";
             sr["lx_cancel_3bdb2"] = "⏹ Otkaži";
             sr["lx_start_the_batch_export_3b9c2"] = "▶ Pokreni grupni izvoz";
             sr["lx_there_are_no_video_clips_29051"] = "Na tajmlajnu nema video klipova.";
@@ -1762,7 +1762,7 @@ namespace UltraVideoEditor
             sr["pw_desc_side"] = "{0}, {1}%";
             sr["pw_desc_inside"] = "samo u prozoru: {0}";
             sr["pw_desc_outside"] = "svuda osim prozora: {0}";
-            sr["imp_mnu"] = "Uvezi tajmlajn (XML, OTIO, EDL)…";
+            sr["imp_mnu"] = "Uvezi tajmlajn (XML, FCPXML, OTIO, EDL)…";
             sr["imp_title"] = "Uvoz tajmlajna";
             sr["imp_filter"] = "Tajmlajn (XML, OTIO, EDL)";
             sr["imp_failed"] = "Fajl {0} ne može da se pročita kao tajmlajn: {1}";
@@ -4011,7 +4011,7 @@ namespace UltraVideoEditor
             en["lx_batch_export_2e1cc"] = "Batch export";
             en["lx_the_batch_export_is_running_24423"] = "The batch export is running. Cancel it?";
             en["lx_cancel_77dfd"] = "Cancel";
-            en["lx_choose_iskra_projects_b5686"] = "Choose Iskra projects";
+            en["lx_choose_iskra_projects_b5686"] = "Choose projects";
             en["lx_cancel_3bdb2"] = "⏹ Cancel";
             en["lx_start_the_batch_export_3b9c2"] = "▶ Start the batch export";
             en["lx_there_are_no_video_clips_29051"] = "There are no video clips on the timeline.";
@@ -4288,7 +4288,7 @@ namespace UltraVideoEditor
             en["pw_desc_side"] = "{0}, {1}%";
             en["pw_desc_inside"] = "only in the window: {0}";
             en["pw_desc_outside"] = "everywhere except the window: {0}";
-            en["imp_mnu"] = "Import a timeline (XML, OTIO, EDL)…";
+            en["imp_mnu"] = "Import a timeline (XML, FCPXML, OTIO, EDL)…";
             en["imp_title"] = "Import a timeline";
             en["imp_filter"] = "Timeline (XML, OTIO, EDL)";
             en["imp_failed"] = "{0} could not be read as a timeline: {1}";
@@ -6731,7 +6731,7 @@ namespace UltraVideoEditor
             de["lx_batch_export_2e1cc"] = "Stapelexport";
             de["lx_the_batch_export_is_running_24423"] = "Der Stapelexport läuft. Abbrechen?";
             de["lx_cancel_77dfd"] = "Abbrechen";
-            de["lx_choose_iskra_projects_b5686"] = "Iskra-Projekte wählen";
+            de["lx_choose_iskra_projects_b5686"] = "Projekte wählen";
             de["lx_cancel_3bdb2"] = "⏹ Abbrechen";
             de["lx_start_the_batch_export_3b9c2"] = "▶ Stapelexport starten";
             de["lx_there_are_no_video_clips_29051"] = "In der Zeitleiste sind keine Videoclips.";
@@ -7008,7 +7008,7 @@ namespace UltraVideoEditor
             de["pw_desc_side"] = "{0}, {1} %";
             de["pw_desc_inside"] = "nur im Bereich: {0}";
             de["pw_desc_outside"] = "überall außer dem Bereich: {0}";
-            de["imp_mnu"] = "Zeitleiste importieren (XML, OTIO, EDL)…";
+            de["imp_mnu"] = "Zeitleiste importieren (XML, FCPXML, OTIO, EDL)…";
             de["imp_title"] = "Zeitleiste importieren";
             de["imp_filter"] = "Zeitleiste (XML, OTIO, EDL)";
             de["imp_failed"] = "{0} konnte nicht als Zeitleiste gelesen werden: {1}";
@@ -7627,6 +7627,11 @@ namespace UltraVideoEditor
 
             if (_translations["en"].ContainsKey(key))
                 return _translations["en"][key];
+
+            // v2.1: texts of newer features live in LanguageManager.Extra.cs and
+            // LanguageManager.Antigravity.cs, in the same three languages
+            string extra = ExtraText(key, language);
+            if (extra != null) return extra;
 
             return key.Replace("_", " ").ToUpper();
         }

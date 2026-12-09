@@ -17,5 +17,7 @@ namespace UltraVideoEditor
         public int CurrentTrackFilter { get; set; } = -1;
         public double ZoomLevel { get; set; } = 1.0;
         public string ProjectVersion { get; set; } = "4.3";
+        /// <summary>v2.1 — a shared project: lock file, version history, "someone saved" notices.</summary>
+        public bool Shared { get; set; }
     }
 }

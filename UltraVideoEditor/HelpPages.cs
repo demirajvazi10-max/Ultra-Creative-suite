@@ -127,6 +127,46 @@ namespace UltraVideoEditor
             return file != null && Open(file);
         }
 
+        /// <summary>
+        /// v2.1 — F1 in a window: the manual opens at the part about that window. A small page
+        /// jumps to the section, because a "#section" after a file path is lost on the way to the browser.
+        /// </summary>
+        public static bool OpenManualAt(string section)
+        {
+            string file = WriteManual();
+            if (file == null) return false;
+            if (string.IsNullOrEmpty(section)) return Open(file);
+            try
+            {
+                string target = new Uri(file).AbsoluteUri + "#" + section;
+                string jump = Path.Combine(Dir, "help_jump.html");
+                File.WriteAllText(jump, "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0; url=" + target +
+                    "\"><title>Help</title></head><body><a href=\"" + target + "\">Help</a></body></html>", new UTF8Encoding(false));
+                return Open(jump);
+            }
+            catch (Exception ex) { AppLog.Error("Opening help at " + section, ex); return Open(file); }
+        }
+
+        /// <summary>v2.1 — which part of the manual belongs to a window.</summary>
+        public static string SectionFor(System.Windows.Window w) => w?.GetType().Name switch
+        {
+            "ColorGradingDialog" or "ColourWindow" => "colour",
+            "LayerSettingsWindow" => "tracks",
+            "TrackMixerWindow" => "sound",
+            "TitleWindow" or "TextOverlayDialog" or "SubtitleDialog" or "SkiaAnimationDialog" or "AnimationPreviewDialog" => "titles",
+            "TrackingWindow" or "MaskWindow" => "masks",
+            "AudioDescriptionWindow" => "ad",
+            "ExportOptions" or "BatchExportDialog" or "ResolutionDialog" => "export",
+            "SettingsWindow" or "MediaProvidersDialog" or "ApiKeyDialog" => "settings",
+            "ClipEffectsWindow" or "TransitionDialog" or "DurationDialog" or "PositionDialog" => "editing",
+            "AIVideoCreator" or "VideoReviewDialog" or "SceneDetectionDialog" or "SceneReviewDialog" or "TimelineAIAssistantDialog"
+                or "HighlightCreatorDialog" or "Phase3Dialog" or "VideoEngineDialog" or "AutoArrangeDialog" => "ai",
+            "NodeGradeWindow" => "colour",
+            "CurveEditorWindow" => "editing",
+            "PrePublishWindow" or "VersionHistoryWindow" or "HapticWindow" or "LyricMontageWindow" or "ShotPickerWindow" => "new21",   // v2.1 phase 5
+            _ => "start",
+        };
+
         private static string WriteManual()
         {
             string file = Path.Combine(Dir, "manual.html");

@@ -15,7 +15,8 @@ namespace UltraVideoEditor
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = L("imp_filter") + "|*.xml;*.fcpxml7;*.otio;*.edl|Final Cut Pro 7 XML|*.xml|OpenTimelineIO|*.otio|EDL (CMX 3600)|*.edl",
+                Filter = L("imp_filter") + "|*.fcpxml;*.fcpxmld;*.xml;*.fcpxml7;*.otio;*.edl|" +
+                         L("xch2_imp_fcpxml") + "|*.fcpxml;*.fcpxmld|Final Cut Pro 7 XML|*.xml|OpenTimelineIO|*.otio|EDL (CMX 3600)|*.edl",
                 Title = L("imp_title")
             };
             if (dlg.ShowDialog() != true) return;

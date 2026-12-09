@@ -263,6 +263,7 @@ namespace UltraVideoEditor
                 // jer u konstruktoru WPF elementi jos nisu sigurno kreirani
                 Loaded += (s, ev) =>
                 {
+                    ApplySavedSettingsAtStart();   // v2.1: remembered language
                     ApplyLanguage();
                     // v1.4: with a Serbian interface, transcription/lyric sync default to Serbian
                     if (_currentLanguage == "sr" && rbSrb != null) rbSrb.IsChecked = true;
@@ -272,6 +273,7 @@ namespace UltraVideoEditor
                     // v1.4: offer to restore work lost in a crash, then keep autosaving
                     OfferAutosaveRecovery();
                     StartAutosave();
+                    _ = CheckUpdatesAtStartAsync();   // v2.1: quietly, if Settings allow it
                 };
             }
             catch (Exception ex)
@@ -450,9 +452,9 @@ namespace UltraVideoEditor
             }
         }
 
-        private void SetLanguageSerbian_Click(object sender, RoutedEventArgs e) { _currentLanguage = "sr"; ApplyLanguage(); LogMessage(L("msg_language_serbian"), true); }
-        private void SetLanguageEnglish_Click(object sender, RoutedEventArgs e) { _currentLanguage = "en"; ApplyLanguage(); LogMessage(L("msg_language_english"), true); }
-        private void SetLanguageGerman_Click(object sender, RoutedEventArgs e) { _currentLanguage = "de"; ApplyLanguage(); LogMessage(L("msg_language_german"), true); }
+        private void SetLanguageSerbian_Click(object sender, RoutedEventArgs e) { _currentLanguage = "sr"; ApplyLanguage(); RememberLanguage(); LogMessage(L("msg_language_serbian"), true); }
+        private void SetLanguageEnglish_Click(object sender, RoutedEventArgs e) { _currentLanguage = "en"; ApplyLanguage(); RememberLanguage(); LogMessage(L("msg_language_english"), true); }
+        private void SetLanguageGerman_Click(object sender, RoutedEventArgs e) { _currentLanguage = "de"; ApplyLanguage(); RememberLanguage(); LogMessage(L("msg_language_german"), true); }
 
         // ── TEME ────────────────────────────────────────────────────
         private void SetThemeDark_Click(object sender, System.Windows.RoutedEventArgs e)
@@ -487,14 +489,10 @@ namespace UltraVideoEditor
                 merged.Clear();
                 merged.Add(newDict);
 
-                // Snimi temu
-                try
-                {
-                    File.WriteAllText(
-                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "theme.cfg"),
-                    _currentTheme);
-                }
-                catch (Exception swallowed) { AppLog.Error("Saving the theme", swallowed); }   // v1.4: was silent
+                // v2.1: remembered in the user's settings (writing next to the program failed in Program Files)
+                UserSettings.Current.Theme = _currentTheme;
+                UserSettings.Save();
+                GraphicTimelineThemeChanged();
             }
             catch (Exception ex) { LogMessage(LF("msg_theme_error", ex.Message), false); }
         }
@@ -504,9 +502,10 @@ namespace UltraVideoEditor
             try
             {
                 string p = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "theme.cfg");
-                if (File.Exists(p))
+                string saved = UserSettings.Current.Theme;   // v2.1: Settings first, then the old theme.cfg
+                if (!string.IsNullOrEmpty(saved) || File.Exists(p))
                 {
-                    string t = File.ReadAllText(p).Trim();
+                    string t = !string.IsNullOrEmpty(saved) ? saved : File.ReadAllText(p).Trim();
                     if (t == "contrast" || t == "light" || t == "dark")
                     { _currentTheme = t; ApplyTheme(); }
                 }
@@ -834,7 +833,11 @@ namespace UltraVideoEditor
 
         private void InitPositionAnnouncer()
         {
-            try { _positionAnnounceOn = File.Exists(PositionCfgPath) && File.ReadAllText(PositionCfgPath).Trim() == "on"; }
+            try
+            {
+                _positionAnnounceOn = UserSettings.Current.PositionAnnounce ??   // v2.1: Settings first
+                                      (File.Exists(PositionCfgPath) && File.ReadAllText(PositionCfgPath).Trim() == "on");
+            }
             catch (Exception ex) { AppLog.Error("Reading the position announcement setting", ex); }
             if (mnuPositionAnnounce != null) mnuPositionAnnounce.IsChecked = _positionAnnounceOn;
 
@@ -859,12 +862,18 @@ namespace UltraVideoEditor
 
         private void TogglePositionAnnounce_Click(object sender, RoutedEventArgs e)
         {
-            _positionAnnounceOn = !_positionAnnounceOn;
+            SetPositionAnnounce(!_positionAnnounceOn, speak: true);
+        }
+
+        /// <summary>v2.1: turns the spoken position on or off and remembers it in Settings.</summary>
+        private void SetPositionAnnounce(bool on, bool speak)
+        {
+            _positionAnnounceOn = on;
             if (mnuPositionAnnounce != null) mnuPositionAnnounce.IsChecked = _positionAnnounceOn;
-            try { File.WriteAllText(PositionCfgPath, _positionAnnounceOn ? "on" : "off"); }
-            catch (Exception ex) { AppLog.Error("Saving the position announcement setting", ex); }
+            UserSettings.Current.PositionAnnounce = _positionAnnounceOn;
+            UserSettings.Save();
             if (_positionAnnounceOn && accessibilityMode) positionAnnounceTimer?.Start(); else positionAnnounceTimer?.Stop();
-            LogMessage(L(_positionAnnounceOn ? "pos_announce_on" : "pos_announce_off"), true);
+            if (speak) LogMessage(L(_positionAnnounceOn ? "pos_announce_on" : "pos_announce_off"), true);
         }
 
         // ── v1.4: a screen reader started AFTER the program ─────────────────────
@@ -959,12 +968,12 @@ namespace UltraVideoEditor
         // so a file that is still there at start-up means the program did not close normally.
         private System.Windows.Threading.DispatcherTimer _autosaveTimer;
         private string _lastAutosavedSnapshot;
-        private static string AutosaveFile => Path.Combine(AppPaths.AutosaveDir, "autosave.iskra");
+        private static string AutosaveFile => Path.Combine(AppPaths.AutosaveDir, "autosave.ultra");
         private static string AutosaveOriginFile => Path.Combine(AppPaths.AutosaveDir, "autosave_origin.txt");
 
         private void StartAutosave()
         {
-            _autosaveTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
+            _autosaveTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(Math.Clamp(UserSettings.Current.AutosaveMinutes, 1, 30)) };   // v2.1: Settings
             _autosaveTimer.Tick += (s, e) => AutosaveNow();
             _autosaveTimer.Start();
         }
@@ -973,7 +982,7 @@ namespace UltraVideoEditor
         {
             try
             {
-                if (!HasUnsavedChanges()) return;
+                if (!HasUnsavedChanges() || InsideCompound) return;   // v2.1: not while a compound clip is open
                 string snapshot = ProjectSnapshot();
                 if (snapshot == _lastAutosavedSnapshot) return;
                 string tmp = AutosaveFile + ".tmp";
@@ -1016,6 +1025,9 @@ namespace UltraVideoEditor
         {
             try
             {
+                // v2.1: an autosave left by 2.0 (autosave.iskra) is still offered
+                string oldAutosave = Path.Combine(AppPaths.AutosaveDir, "autosave.iskra");
+                if (!File.Exists(AutosaveFile) && File.Exists(oldAutosave)) File.Move(oldAutosave, AutosaveFile);
                 if (!File.Exists(AutosaveFile)) return;
                 string origin = File.Exists(AutosaveOriginFile) ? File.ReadAllText(AutosaveOriginFile).Trim() : "";
                 string when = File.GetLastWriteTime(AutosaveFile).ToString("dd.MM.yyyy HH:mm");
@@ -1116,6 +1128,7 @@ namespace UltraVideoEditor
         protected override void OnClosed(EventArgs e)
         {
             try { StopLive(announce: false); } catch { }   // v2.0
+            try { CollabClose(); } catch { }   // v2.1: frees the lock of a shared project
             base.OnClosed(e);
             // v1.4: the log window only hides itself when closed, so it could keep the
             // program running in the background after the main window was closed.
@@ -1125,6 +1138,7 @@ namespace UltraVideoEditor
         private void NewProject_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmSaveChanges("save_before_new")) return;
+            CollabClose();   // v2.1: frees the lock of a shared project
             timelineItems.Clear();
             subtitles.Clear();
             markers.Clear();
@@ -1145,6 +1159,9 @@ namespace UltraVideoEditor
         /// <summary>v1.4 — writes the project to <paramref name="path"/> and remembers it for Ctrl+S.</summary>
         private bool WriteProjectFile(string path)
         {
+            // v2.1: inside an open compound clip the timeline is only that clip's content
+            if (InsideCompound) { LogMessage(L("cmpe_save_inside"), true); return false; }
+            if (!CollabBeforeSave(path, out string collabPrevious)) return false;   // v2.1: shared project
             try
             {
                 currentProjectFolder = Path.GetDirectoryName(path) ?? string.Empty;
@@ -1161,6 +1178,7 @@ namespace UltraVideoEditor
                     Multicams = _multicams,   // v2.0: multicam
                     CurrentTrackFilter = currentTrackFilter,
                     ZoomLevel = zoomLevel,
+                    Shared = _projectShared,   // v2.1: shared project
                     ProjectVersion = "5.1"
                 };
                 string json = JsonConvert.SerializeObject(projectData, Formatting.Indented);
@@ -1173,6 +1191,7 @@ namespace UltraVideoEditor
                 else File.Move(tmp, path);
                 _currentProjectPath = path;
                 MarkProjectSaved();
+                CollabAfterSave(path, collabPrevious, projectData);   // v2.1: history of a shared project
                 LogMessage(string.Format(L("project_saved_as"), Path.GetFileName(path)), true);
                 PlayBeep();
                 return true;
@@ -1240,19 +1259,31 @@ namespace UltraVideoEditor
         {
             var d = new WpfSaveFileDialog
             {
-                Filter = "Iskra Project|*.iskra",
-                DefaultExt = "iskra",
-                FileName = string.IsNullOrEmpty(_currentProjectPath) ? "project.iskra" : Path.GetFileName(_currentProjectPath)
+                // v2.1: new projects are .ultra; an older .iskra project keeps its own type
+                Filter = L("proj_filter_ultra") + "|*.ultra|" + L("proj_filter_iskra") + "|*.iskra",
+                DefaultExt = "ultra",
+                InitialDirectory = string.IsNullOrEmpty(_currentProjectPath) ? UserSettings.ProjectsDir : Path.GetDirectoryName(_currentProjectPath),
+                FileName = string.IsNullOrEmpty(_currentProjectPath) ? L("proj_default_name") + ".ultra" : Path.GetFileName(_currentProjectPath)
             };
+            if (!string.IsNullOrEmpty(_currentProjectPath) && _currentProjectPath.EndsWith(".iskra", StringComparison.OrdinalIgnoreCase))
+                d.FilterIndex = 2;
             return d.ShowDialog() == true && WriteProjectFile(d.FileName);
         }
 
         private async void LoadProject_Click(object sender, RoutedEventArgs e)
         {
             if (!ConfirmSaveChanges("save_before_open")) return;
-            var d = new WpfOpenFileDialog { Filter = "Iskra Project|*.iskra" };
+            // v2.1: .ultra and the older .iskra projects open the same way
+            var d = new WpfOpenFileDialog
+            {
+                Filter = L("proj_filter_all") + "|*.ultra;*.iskra|" + L("proj_filter_ultra") + "|*.ultra|" + L("proj_filter_iskra") + "|*.iskra|" + L("piv_filter") + "|*.mp4;*.m4v;*.mov",
+                InitialDirectory = string.IsNullOrEmpty(_currentProjectPath) ? UserSettings.ProjectsDir : Path.GetDirectoryName(_currentProjectPath)
+            };
             if (d.ShowDialog() == true)
-                await LoadProjectFromFileAsync(d.FileName, d.FileName);
+            {
+                if (ProjectInVideo.Supports(d.FileName)) await OpenProjectFromVideoAsync(d.FileName, confirm: false);   // v2.1: a video that carries its project
+                else await LoadProjectFromFileAsync(d.FileName, d.FileName);
+            }
         }
 
         /// <summary>
@@ -1263,6 +1294,7 @@ namespace UltraVideoEditor
         private async Task LoadProjectFromFileAsync(string sourceFile, string projectPath, bool recovered = false)
         {
             var d = new { FileName = projectPath ?? sourceFile };
+            if (!recovered && !CollabBeforeOpen(projectPath)) return;   // v2.1: somebody else has it open
             {
                 try
                 {
@@ -1298,6 +1330,7 @@ namespace UltraVideoEditor
 
                     // v1.4: media of a moved project is found again (relative paths, then a folder search)
                     if (projectPath != null) FindMovedMedia(Path.GetDirectoryName(projectPath) ?? "");
+                    if (!recovered) CollabAfterOpen(projectData, projectPath);   // v2.1: shared project
 
                     await Task.Delay(100);
                 }
@@ -1594,7 +1627,7 @@ namespace UltraVideoEditor
 
         private void ShowPreferences_Click(object sender, RoutedEventArgs e)
         {
-            WpfMessageBox.Show(L("settings_wip"), L("settings_title"), MessageBoxButton.OK, MessageBoxImage.Information);
+            OpenSettings();   // v2.1
         }
 
         /// <summary>v1.4: opens %LOCALAPPDATA%\UltraVideoEditor\Logs (error details, render logs).</summary>
@@ -2536,6 +2569,7 @@ namespace UltraVideoEditor
             graphicTimeline.ClipTrimmed += GraphicClipTrimmed;
             graphicTimeline.ZoomRequested += d => { if (d > 0) ZoomIn_Click(null, null); else ZoomOut_Click(null, null); };
             graphicTimeline.InfoChanged += s => { if (txtGraphicInfo != null) txtGraphicInfo.Text = s; };
+            InitGraphicTimelineV21();   // v2.1: theme colours, Ctrl/Shift click, right click
             if (svGraphicTimeline != null)
                 svGraphicTimeline.ScrollChanged += (s, e) =>
                 {
@@ -3649,6 +3683,7 @@ namespace UltraVideoEditor
                 sldX.Value = kf.X;
                 sldY.Value = kf.Y;
                 sldOpacity.Value = kf.Opacity;
+                _keyCurve = kf.Curve ?? "";   // v2.1 (before the list, so choosing Custom does not ask again)
                 SelectEasing(kf.Easing);   // v2.0
                 UpdateAnimValueDisplays();
                 LogMessage(LanguageManager.F("loc_keyframe_at", FormatTime(kf.Time)), true);
@@ -3685,7 +3720,8 @@ namespace UltraVideoEditor
                 X = sldX.Value,
                 Y = sldY.Value,
                 Opacity = sldOpacity.Value,
-                Easing = ChosenEasing   // v2.0
+                Easing = ChosenEasing,   // v2.0
+                Curve = ChosenEasing == "Custom" ? _keyCurve : ""   // v2.1
             };
             item.AddKeyframe(kf);
             UpdateKeyframeList(item);
@@ -3721,6 +3757,7 @@ namespace UltraVideoEditor
                 currentEditingKeyframe.Y = sldY.Value;
                 currentEditingKeyframe.Opacity = sldOpacity.Value;
                 currentEditingKeyframe.Easing = ChosenEasing;   // v2.0
+                currentEditingKeyframe.Curve = ChosenEasing == "Custom" ? _keyCurve : "";   // v2.1
                 UpdateKeyframeList(item);
                 LogMessage(L("keyframe_updated"), true);
             }
@@ -4539,6 +4576,7 @@ namespace UltraVideoEditor
                 {
                     long fileSize = new FileInfo(outputPath).Length;
                     _lastRenderPath = outputPath;   // v1.4 (4.2): the audio description starts from this video
+                    EmbedProjectAfterExport(outputPath);   // v2.1: the video remembers its project
                     LogMessage(string.Format(L("render_done_log"), outputPath, fileSize / 1024 / 1024), true);
                     txtRenderStatus.Text = LanguageManager.T("lx_automatic_render_finished_a7c50");
                     PlayBeep();
@@ -4657,7 +4695,7 @@ namespace UltraVideoEditor
             string requestedPath = saveDialog.FileName;
             string requestedExt = Path.GetExtension(requestedPath).ToLowerInvariant();
             bool needsConversion = requestedExt == ".webm" || requestedExt == ".avi" || requestedExt == ".mov" || requestedExt == ".mkv" ||
-                                   (requestedExt == ".mp4" && (codecChoice == "H265" || codecChoice == "H265_10"));
+                                   (requestedExt == ".mp4" && codecChoice is "H265" or "H265_10" or "HDR10" or "HLG");   // v2.1: HDR
             string outputPath = needsConversion
                 ? Path.Combine(Path.GetDirectoryName(requestedPath) ?? "", Path.GetFileNameWithoutExtension(requestedPath) + "_tmp_render.mp4")
                 : requestedPath;
@@ -4765,6 +4803,7 @@ namespace UltraVideoEditor
                     long fileSize = new FileInfo(outputPath).Length;
                     string summary = BuildExportSummary();
                     _lastRenderPath = outputPath;   // v1.4 (4.2): the audio description starts from this video
+                    EmbedProjectAfterExport(outputPath);   // v2.1: the video remembers its project
                     LogMessage(string.Format(L("render_done_log"), outputPath, fileSize / 1024 / 1024), true);
                     if (!string.IsNullOrWhiteSpace(summary))
                         LogMessage(summary, true);
@@ -4946,6 +4985,14 @@ namespace UltraVideoEditor
                 if (!IsTextInput(e.OriginalSource) && IsV2Key(realKey, Keyboard.Modifiers))
                 {
                     if (!DuplicateKey("v2" + realKey + Keyboard.Modifiers)) HandleV2Key(realKey, Keyboard.Modifiers);
+                    e.Handled = true;
+                    return;
+                }
+
+                // v2.1: Settings, parts of the transition and colour work, and the other 2.1 shortcuts
+                if (IsV21Key(realKey, Keyboard.Modifiers) && (!IsTextInput(e.OriginalSource) || (realKey == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control)))
+                {
+                    if (!DuplicateKey("v21" + realKey + Keyboard.Modifiers)) HandleV21Key(realKey, Keyboard.Modifiers);
                     e.Handled = true;
                     return;
                 }
@@ -5331,23 +5378,26 @@ namespace UltraVideoEditor
 
         private void AddTransitionBetweenSpecific_Click(object sender, RoutedEventArgs e)
         {
+            // v2.1: the transition library — every FFmpeg transition by category, with a spoken
+            // description, favourites, and apply to one cut, the selected clips or all cuts.
+            // The dialog writes the transition on the clips itself, so the undo point comes first.
             if (timelineItems.Count < 2) { LogMessage(L("msg_not_enough_clips_to_add_a"), true); return; }
-            if (lstTransitions.SelectedItem is not TransitionEffect transition) { LogMessage(L("msg_select_a_transition_first"), true); return; }
-            var dialog = new TransitionDialog(timelineItems.Count);
-            if (dialog.ShowDialog() == true)
-            {
-                int clipIndex = dialog.ClipIndex - 1;
-                if (clipIndex >= 0 && clipIndex < timelineItems.Count - 1)
-                {
-                    var t = new TransitionEffect { Name = transition.Name, Type = transition.Type, Duration = transitionDuration, ClipIndex1 = clipIndex, ClipIndex2 = clipIndex + 1 };
-                    transitions.RemoveAll(x => x.ClipIndex1 == clipIndex);
-                    transitions.Add(t);
-                    SetClipTransition(timelineItems[clipIndex], t);
-                    LogMessage(string.Format(L("transition_added"), transition.Name, clipIndex + 1, clipIndex + 2), true);
-                    PlayBeep();
-                }
-                else LogMessage(L("msg_invalid_clip_number"), true);
-            }
+            RecalculatePositions();
+            var selected = nativeListView?.SelectedItems
+                .Cast<WinForms.ListViewItem>()
+                .Select(li => li.Tag as TimelineItem)
+                .Where(x => x != null)
+                .ToList() ?? new List<TimelineItem>();
+            SaveState();
+            var dialog = new TransitionDialog(timelineItems, selected, transitionDuration) { Owner = this };
+            if (dialog.ShowDialog() != true) { DiscardLastUndo(); return; }
+            UpdateTransitionIndicators();
+            UpdateTimelineDisplay();
+            string secs = dialog.SelectedDuration.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            LogMessage(dialog.ApplyMode == TransitionApplyMode.SpecificCut
+                ? LF("trl_applied_one", dialog.SelectedDisplayName, secs, dialog.ClipIndex)
+                : LF("trl_applied_many", dialog.SelectedDisplayName, secs, dialog.AppliedCutCount), true);
+            PlayBeep();
         }
 
         private void ClearPrompt_Click(object sender, RoutedEventArgs e)
@@ -6647,6 +6697,7 @@ namespace UltraVideoEditor
                     WinForms.Keys.E => Key.E, WinForms.Keys.B => Key.B, WinForms.Keys.T => Key.T, WinForms.Keys.Space => Key.Space, WinForms.Keys.M => Key.M,   // v2.0 second part
                     WinForms.Keys.PageUp => Key.PageUp, WinForms.Keys.PageDown => Key.PageDown, WinForms.Keys.N => Key.N,   // v2.0 tracks
                     WinForms.Keys.R => Key.R, WinForms.Keys.K => Key.K, WinForms.Keys.H => Key.H, WinForms.Keys.I => Key.I,
+                    WinForms.Keys.P => Key.P, WinForms.Keys.Q => Key.Q, WinForms.Keys.A => Key.A,   // v2.1 mixer automation
                     WinForms.Keys.O => Key.O,   // v2.0 follow an object
                     WinForms.Keys.V => Key.V,   // v2.0 track volume point (Ctrl+Alt+Shift+V)
                     WinForms.Keys.C => Key.C,   // v2.0 colour here (Ctrl+Alt+C)
@@ -6658,6 +6709,17 @@ namespace UltraVideoEditor
                 if (v2k != Key.None && IsV2Key(v2k, v2m))
                 {
                     if (!DuplicateKey("v2" + v2k + v2m)) HandleV2Key(v2k, v2m);
+                    e.Handled = true; e.SuppressKeyPress = true;
+                    return;
+                }
+            }
+            // v2.1: the 2.1 shortcuts (Settings, node grading, keyframe curve…) also in the clip list
+            {
+                Key k21 = System.Windows.Input.KeyInterop.KeyFromVirtualKey((int)e.KeyCode);
+                var m21 = (e.Control ? ModifierKeys.Control : 0) | (e.Alt ? ModifierKeys.Alt : 0) | (e.Shift ? ModifierKeys.Shift : 0);
+                if (k21 != Key.None && IsV21Key(k21, m21))
+                {
+                    if (!DuplicateKey("v21" + k21 + m21)) HandleV21Key(k21, m21);
                     e.Handled = true; e.SuppressKeyPress = true;
                     return;
                 }
@@ -6757,7 +6819,7 @@ namespace UltraVideoEditor
                     item.Index = i + 1;
 
                     var listItem = new WinForms.ListViewItem(item.Index.ToString());
-                    listItem.SubItems.Add(item.Name);
+                    listItem.SubItems.Add(ClipNames.Display(item.Name));   // v2.1: in the program's language
                     listItem.SubItems.Add(item.TypeIcon);
                     listItem.SubItems.Add(TrackSet.Name(item.TrackIndex) + (TrackSet.IsLocked(item.TrackIndex) ? " 🔒" : ""));   // v2.0
                     listItem.SubItems.Add(TimeSpan.FromSeconds(item.Duration).ToString(@"mm\:ss"));

@@ -68,13 +68,15 @@ namespace UltraVideoEditor
         /// Query model izabran na osnovu GPU-a korisnika (ili default ako nema config-a).
         /// Primjeri: "qwen2.5:14b" (NVIDIA 8GB+), "qwen2.5:7b" (4-8GB), "qwen2.5:3b" (CPU/slabiji)
         /// </summary>
-        public static string QueryModel  => GetInstallerConfig().OllamaQueryModel;
+        public static string QueryModel  => !string.IsNullOrWhiteSpace(UserSettings.Current.QueryModel)
+            ? UserSettings.Current.QueryModel.Trim() : GetInstallerConfig().OllamaQueryModel;   // v2.1: Settings first
 
         /// <summary>
         /// Vision model izabran na osnovu GPU-a korisnika.
         /// Primjeri: "qwen2.5vl:7b" (NVIDIA 6GB+), "moondream" (CPU/slabiji GPU)
         /// </summary>
-        public static string VisionModel => GetInstallerConfig().OllamaVisionModel;
+        public static string VisionModel => !string.IsNullOrWhiteSpace(UserSettings.Current.VisionModel)
+            ? UserSettings.Current.VisionModel.Trim() : GetInstallerConfig().OllamaVisionModel;   // v2.1: Settings first
 
         /// <summary>
         /// Resets configuration cache — call if installer_config.json changes at runtime.

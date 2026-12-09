@@ -66,10 +66,11 @@ namespace UltraVideoEditor
             }
 
             // 2) the original sound of the user's own video clips — exactly as the render does it:
-            //    not for AI creator stock footage, not for muted clips, not for clips with a changed speed
+            //    not for AI creator stock footage, not for muted clips; v2.1: a changed speed is heard
+            //    at that speed (SpeedAudio), only a speed ramp stays silent
             var ownVideos = items.Where(v => v != null && v.IsVideo && !v.IsImage &&
                                              !RenderEngine.IsAiCreatorClip(v) && v.Volume > 0 && v.Duration > 0.01 &&
-                                             Math.Abs((v.VideoEffect?.Speed ?? 1.0) - 1.0) < 0.001 && !SpeedRamp.Has(v) &&
+                                             SpeedAudio.CanPlay(v) &&
                                              !string.IsNullOrEmpty(v.Path) && File.Exists(v.Path)).ToList();
             var videoParts = new List<Part>();
             foreach (var v in ownVideos)
@@ -149,17 +150,20 @@ namespace UltraVideoEditor
             {
                 var p = parts[k];
                 if (p.SourceOffset > 0.001) args.Append($"-ss {p.SourceOffset.ToString("0.###", inv)} ");
-                args.Append($"-t {Math.Max(0.05, p.Duration).ToString("0.###", inv)} -i \"{p.Path}\" ");
+                double readLen = p.Item != null ? SpeedAudio.SourceLength(p.Item) : p.Duration;   // v2.1: source time at the clip's speed
+                args.Append($"-t {Math.Max(0.05, readLen).ToString("0.###", inv)} -i \"{p.Path}\" ");
                 long delayMs = (long)Math.Round(p.Start * 1000);
                 // v1.4 (R5): the clip's audio effects, then its volume (or volume curve) in timeline time
                 string fx = p.Item != null ? AudioEffects.GetFFmpegFilter(p.Item.AudioFx, p.Duration) : "";
+                string tempo = p.Item != null ? SpeedAudio.Tempo(p.Item) : "";
+                if (tempo.Length > 0) fx = fx.Length > 0 ? tempo + "," + fx : tempo;
                 string vol = p.Item != null && AudioAutomation.HasCurve(p.Item)
                     ? AudioAutomation.VolumeFilter(p.Item, p.Start)
                     : $"volume={p.Volume.ToString("0.###", inv)}";
                 graph.Append($"[{k + 1}:a]aformat=sample_rates=48000:channel_layouts=stereo," +
                              (fx.Length > 0 ? fx + "," : "") +
                              $"adelay={delayMs}:all=1,{vol}" +
-                             (p.Item != null && TrackMixer.Filter(p.Item.TrackIndex) is string tf && tf.Length > 0 ? "," + tf : "") +   // v2.0
+                             (p.Item != null && TrackMixer.Filter(p.Item.TrackIndex, $"tm{k}") is string tf && tf.Length > 0 ? "," + tf : "") +   // v2.0 / v2.1
                              $"[a{k + 1}];");
             }
             graph.Append("[0:a]");
@@ -185,9 +189,10 @@ namespace UltraVideoEditor
                   .Append(';').Append(p.SourceOffset.ToString("0.###", inv))
                   .Append(';').Append(p.Duration.ToString("0.###", inv))
                   .Append(';').Append(p.Volume.ToString("0.###", inv))
+                  .Append(';').Append(p.Item != null ? SpeedAudio.Tempo(p.Item) : "")
                   .Append(';').Append(p.Item != null ? AudioAutomation.VolumeFilter(p.Item, p.Start) : "")
                   .Append(';').Append(p.Item != null ? AudioEffects.GetFFmpegFilter(p.Item.AudioFx, p.Duration) : "")
-                  .Append(';').Append(p.Item != null ? TrackMixer.Filter(p.Item.TrackIndex) : "");   // v2.0: a mixer change mixes again
+                  .Append(';').Append(p.Item != null ? TrackMixer.Filter(p.Item.TrackIndex, "ck") : "");   // v2.0 / v2.1: a mixer change mixes again
             }
             byte[] hash = SHA1.HashData(Encoding.UTF8.GetBytes(sb.ToString()));
             return Convert.ToHexString(hash, 0, 8).ToLowerInvariant();

@@ -15,6 +15,13 @@ namespace UltraVideoEditor
         public double Volume { get; set; } = 100;
     }
 
+    /// <summary>v2.1 — one point of a track mixer parameter automation curve (pan, reverb, EQ gain, compressor).</summary>
+    public class AutomationPoint
+    {
+        public double Time { get; set; }
+        public double Value { get; set; }
+    }
+
     /// <summary>
     /// v1.4 (R5) — volume that changes over time ("louder here, quieter there") and lowering the
     /// music under speech in one step. A clip without points simply uses its volume; with points,
@@ -131,6 +138,116 @@ namespace UltraVideoEditor
             if (!HasCurve(item)) return null;
             return string.Join(", ", item.VolumePoints.OrderBy(p => p.Time)
                 .Select(p => $"{TimeSpan.FromSeconds(Math.Max(0, p.Time)):mm\\:ss\\.f} {Math.Round(p.Volume)} %"));
+        }
+
+        // ── General track parameter automation (v2.1) ──────────────────────────
+
+        public static double ValueAt(List<AutomationPoint> points, double defaultValue, double t, bool step = false)
+        {
+            if (points == null || points.Count == 0) return defaultValue;
+            var p = points.OrderBy(x => x.Time).ToList();
+            if (t <= p[0].Time) return p[0].Value;
+            if (step)
+            {
+                double val = p[0].Value;
+                foreach (var pt in p)
+                {
+                    if (pt.Time <= t + 0.0001) val = pt.Value;
+                    else break;
+                }
+                return val;
+            }
+            if (t >= p[^1].Time) return p[^1].Value;
+            int i = p.FindIndex(x => x.Time > t);
+            double k = (t - p[i - 1].Time) / Math.Max(0.001, p[i].Time - p[i - 1].Time);
+            return p[i - 1].Value + (p[i].Value - p[i - 1].Value) * k;
+        }
+
+        public static int SetPoint(ref List<AutomationPoint> points, double t, double value)
+        {
+            points ??= new List<AutomationPoint>();
+            double clampedT = Math.Max(0, t);
+            var near = points.FirstOrDefault(p => Math.Abs(p.Time - clampedT) < 0.05);
+            if (near != null) near.Value = value;
+            else points.Add(new AutomationPoint { Time = clampedT, Value = value });
+            points = points.OrderBy(p => p.Time).ToList();
+            return points.Count;
+        }
+
+        public static bool RemovePointNear(List<AutomationPoint> points, double t, double tolerance = 1.0)
+        {
+            if (points == null || points.Count == 0) return false;
+            var near = points.OrderBy(p => Math.Abs(p.Time - t)).First();
+            if (Math.Abs(near.Time - t) > tolerance) return false;
+            points.Remove(near);
+            return true;
+        }
+
+        /// <summary>Linear interpolation FFmpeg expression of t (timeline seconds) for volume='...':eval=frame.</summary>
+        public static string LinearExpr(List<AutomationPoint> points, double minVal, double maxVal, double scale = 1.0)
+        {
+            if (points == null || points.Count == 0) return "0";
+            var p = points.OrderBy(x => x.Time).ToList();
+            string N(double v) => v.ToString("0.###", Inv);
+            string V(AutomationPoint q) => N(Math.Clamp(q.Value, minVal, maxVal) * scale);
+            string e = V(p[^1]);
+            for (int i = p.Count - 2; i >= 0; i--)
+            {
+                double span = Math.Max(0.001, p[i + 1].Time - p[i].Time);
+                e = $"if(lt(t,{N(p[i + 1].Time)}),{V(p[i])}+({V(p[i + 1])}-{V(p[i])})*(t-({N(p[i].Time)}))/{N(span)},{e})";
+            }
+            return $"if(lt(t,{N(p[0].Time)}),{V(p[0])},{e})";
+        }
+
+        /// <summary>Builds FFmpeg `asendcmd` commands for a filter parameter (`filter@id param`).</summary>
+        public static List<string> BuildAsendcmdEntries(
+            string filterTarget,
+            string paramName,
+            List<AutomationPoint> points,
+            double minVal,
+            double maxVal,
+            double scale = 1.0,
+            bool step = false)
+        {
+            var cmds = new List<string>();
+            if (points == null || points.Count == 0) return cmds;
+            var p = points.OrderBy(x => x.Time).ToList();
+            string N(double v) => v.ToString("0.###", Inv);
+            double Scaled(double raw) => Math.Clamp(raw, minVal, maxVal) * scale;
+
+            if (step)
+            {
+                foreach (var pt in p)
+                    cmds.Add($"{N(Math.Max(0, pt.Time))} {filterTarget} {paramName} {N(Scaled(pt.Value))}");
+                return cmds;
+            }
+
+            if (p.Count == 1)
+            {
+                cmds.Add($"{N(Math.Max(0, p[0].Time))} {filterTarget} {paramName} {N(Scaled(p[0].Value))}");
+                return cmds;
+            }
+
+            for (int i = 0; i < p.Count - 1; i++)
+            {
+                double t0 = Math.Max(0, p[i].Time);
+                double t1 = Math.Max(t0, p[i + 1].Time);
+                double v0 = Scaled(p[i].Value);
+                double v1 = Scaled(p[i + 1].Value);
+                if (t1 - t0 < 0.001 || Math.Abs(v1 - v0) < 0.0005)
+                {
+                    cmds.Add($"{N(t0)} {filterTarget} {paramName} {N(v0)}");
+                }
+                else
+                {
+                    double dv = v1 - v0;
+                    string sign = dv >= 0 ? "+" : "";
+                    cmds.Add($"{N(t0)}-{N(t1)} [expr] {filterTarget} {paramName} {N(v0)}{sign}{N(dv)}*TI");
+                }
+            }
+            double tLast = Math.Max(0, p[^1].Time);
+            cmds.Add($"{N(tLast)} {filterTarget} {paramName} {N(Scaled(p[^1].Value))}");
+            return cmds;
         }
     }
 }

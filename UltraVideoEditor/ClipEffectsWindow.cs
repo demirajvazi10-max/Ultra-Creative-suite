@@ -30,7 +30,9 @@ namespace UltraVideoEditor
         private readonly WControls.CheckBox _selKeep;
         private readonly WControls.ComboBox _pwShape;                                        // v2.0 power window
         private readonly WControls.Slider _pwX, _pwY, _pwW, _pwH, _pwFeather;
-        private readonly WControls.CheckBox _pwInvert;
+        private readonly WControls.CheckBox _pwInvert, _pwFollows;                          // v2.1: follows the tracked object
+        private List<VideoEffectData> _nodes;                                               // v2.1: node grading
+        private readonly WControls.Button _nodesBtn;
         private readonly WControls.CheckBox _stabilize, _smooth;
         private readonly WControls.Slider _low, _mid, _high, _fadeIn, _fadeOut;
         private readonly WControls.ComboBox _noise;
@@ -48,6 +50,9 @@ namespace UltraVideoEditor
         private string _picked = "";
         private bool _loadingCurve;
         private CancellationTokenSource _cts;
+
+        /// <summary>v2.1 — set while a grading node is edited: the node section is not shown.</summary>
+        public static bool EditingNode { get; set; }
 
         /// <summary>True when the colour settings should also go to every picture clip on the same track.</summary>
         public bool ApplyColourToTrack => _toTrack?.IsChecked == true;
@@ -164,6 +169,29 @@ namespace UltraVideoEditor
             _pwFeather = Add(panel, "pw_lbl_feather", 0, 100, v.PwFeather, 1);
             _pwInvert = UiKit.Check(L("pw_chk_invert"), v.PwInvert);
             panel.Children.Add(_pwInvert);
+            // v2.1: the window can follow the object tracked in this clip (Ctrl+Alt+O)
+            bool tracked = item.Tracking?.Path != null && item.Tracking.Path.Count > 0;
+            _pwFollows = UiKit.Check(L(tracked ? "pw_chk_follows" : "pw_chk_follows_none"), v.PwFollows && tracked);
+            _pwFollows.IsEnabled = tracked;
+            panel.Children.Add(_pwFollows);
+
+            // v2.1: node grading — more corrections after this one (not offered inside a node itself)
+            _nodes = (v.Nodes ?? new List<VideoEffectData>()).Select(n => n.Clone()).ToList();
+            _nodesBtn = UiKit.Btn(LF("node_btn_open", _nodes.Count));
+            if (!EditingNode)
+            {
+            panel.Children.Add(Heading(L("node_head")));
+            panel.Children.Add(UiKit.Text(L("node_help")));
+            _nodesBtn.Click += (s, e) =>
+            {
+                var w = new NodeGradeWindow(this, item, _nodes);
+                if (w.ShowDialog() == true) _nodes = w.Nodes;
+                _nodesBtn.Content = LF("node_btn_open", _nodes.Count);
+                System.Windows.Automation.AutomationProperties.SetName(_nodesBtn, LF("node_btn_open", _nodes.Count).Replace("_", ""));
+                UiKit.Announce(_status, LF("node_count_now", _nodes.Count));
+            };
+            panel.Children.Add(_nodesBtn);
+            }
             _pwShape.SelectionChanged += (s, e) => UpdateWindowEnabled(true);
 
             // v2.0: spoken colour analysis instead of scopes, and shot matching
@@ -443,6 +471,8 @@ namespace UltraVideoEditor
             v.PwShape = UiKit.Tag(_pwShape) as string ?? "";
             v.PwX = _pwX.Value; v.PwY = _pwY.Value; v.PwW = _pwW.Value; v.PwH = _pwH.Value;
             v.PwFeather = _pwFeather.Value; v.PwInvert = _pwInvert.IsChecked == true;
+            v.PwFollows = _pwFollows?.IsChecked == true;   // v2.1
+            v.Nodes = _nodes != null && _nodes.Count > 0 ? _nodes.Select(n => n.Clone()).ToList() : null;   // v2.1
             v.CurveAll = Curves.Format(_curves["All"]); v.CurveR = Curves.Format(_curves["R"]);
             v.CurveG = Curves.Format(_curves["G"]); v.CurveB = Curves.Format(_curves["B"]);
         }

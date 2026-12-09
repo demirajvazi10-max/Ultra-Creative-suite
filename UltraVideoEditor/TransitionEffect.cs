@@ -23,9 +23,17 @@ namespace UltraVideoEditor
     {
         public string Name { get; set; }
         public TransitionType Type { get; set; }
+        public string XfadeName { get; set; }
+        public string Category { get; set; }
+        public string Description { get; set; }
         public double Duration { get; set; } = 1.0;
         public int ClipIndex1 { get; set; }
         public int ClipIndex2 { get; set; }
+
+        public string EffectiveXfadeName =>
+            !string.IsNullOrWhiteSpace(XfadeName) && RenderEngine.IsValidXfade(XfadeName)
+                ? XfadeName
+                : ToXfadeName(Type);
 
         public string Icon => Type switch
         {
@@ -69,11 +77,12 @@ namespace UltraVideoEditor
             get
             {
                 string d = Duration.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                return $"xfade=transition={ToXfadeName(Type)}:duration={d}:offset={d}";
+                return $"xfade=transition={EffectiveXfadeName}:duration={d}:offset={d}";
             }
         }
 
-        public string AudioCrossfadeFilter => $"acrossfade=d={Duration}:c1=1:c2=1";
+        public string AudioCrossfadeFilter =>
+            $"acrossfade=d={Duration.ToString(System.Globalization.CultureInfo.InvariantCulture)}:c1=1:c2=1";
 
         /// <summary>
         /// Bira tip tranzicije na osnovu energije scene i sezone.

@@ -35,6 +35,13 @@ namespace UltraVideoEditor
         /// <summary>How close to the key colour a pixel must be to disappear (0.05 – 0.6).</summary>
         public double KeySimilarity { get; set; } = 0.3;
 
+        /// <summary>v2.1 — the key colour when ChromaKey is "custom" ("#RRGGBB").</summary>
+        public string KeyColor { get; set; } = "";
+        /// <summary>v2.1 — how soft the key's edge is, 0 … 50 (0 = hard).</summary>
+        public double KeySoftness { get; set; } = 8;
+        /// <summary>v2.1 — green (or blue) light reflected on the person's edges and hair is removed.</summary>
+        public bool KeySpill { get; set; } = true;
+
         /// <summary>The layer's own sound is mixed in (video clips only).</summary>
         public bool KeepAudio { get; set; } = true;
 
@@ -90,6 +97,8 @@ namespace UltraVideoEditor
         public double Time, Zoom = 1, Rotation, X, Y, Opacity = 1;
         /// <summary>v2.0 — Linear, EaseIn, EaseOut, EaseInOut or Hold (the way to the next keyframe).</summary>
         public string Easing = "Linear";
+        /// <summary>v2.1 — the free-form curve for Easing "Custom" ("x1 y1 x2 y2").</summary>
+        public string Curve = "";
     }
 
     /// <summary>v2.0 — one clip handed to the compositor.</summary>
@@ -111,6 +120,8 @@ namespace UltraVideoEditor
         internal string MaskFile;
         /// <summary>v2.0 — the mask file holds only the moving box (not the whole frame).</summary>
         internal bool MaskIsBox;
+        /// <summary>v2.1 — the mask file is a grey video (the person's outline).</summary>
+        internal bool MaskIsVideo;
         /// <summary>v2.0 — seconds cut off the clip's start (live playback starting in its middle).</summary>
         internal double Cut;
         /// <summary>v2.0 — playback speed of the clip (maps file time to timeline time).</summary>
@@ -405,10 +416,17 @@ namespace UltraVideoEditor
                 }
                 if (HasLut(l)) chain.Add($"lut3d=file='{EscapeFilterPath(l.LutPath)}'");
                 chain.Add("format=rgba");
-                if (ls.ChromaKey == "green")
-                    chain.Add($"colorkey=color=0x00B140:similarity={N(Math.Clamp(ls.KeySimilarity, 0.01, 0.9))}:blend=0.08");
-                else if (ls.ChromaKey == "blue")
-                    chain.Add($"colorkey=color=0x0047BB:similarity={N(Math.Clamp(ls.KeySimilarity, 0.01, 0.9))}:blend=0.08");
+                // v2.1: a better keyer — chromakey works on colour, not brightness, so shadows on the
+                // green screen key out cleanly; soft edges; any key colour; green or blue spill removed
+                // from hair and edges (despill)
+                if (!string.IsNullOrEmpty(ls.ChromaKey) && Keyer.ColorOf(ls) is string keyHex)
+                {
+                    chain.Add("format=yuva444p");
+                    chain.Add($"chromakey=color={keyHex}:similarity={N(Math.Clamp(ls.KeySimilarity, 0.01, 0.9))}:blend={N(Math.Clamp(ls.KeySoftness, 0, 50) / 100.0)}");
+                    if (ls.KeySpill && Keyer.SpillType(ls) is string spill)
+                        chain.Add($"format=gbrap,despill=type={spill}:mix=0.6:expand=0:alpha=0");
+                    chain.Add("format=rgba");
+                }
 
                 // v2.0: a mask shape (oval or rectangle with soft edges) cuts the layer out.
                 // A ready-made mask picture is merged into the alpha channel (fast); the per-pixel
@@ -421,7 +439,16 @@ namespace UltraVideoEditor
                     string pre = $"[lpre{li}]", lm = $"[lm{li}]", lmk = $"[lmk{li}]";
                     if (chain.Count == 0) chain.Add("null");
                     g.Add($"{layerIn}{string.Join(",", chain)}{pre}");
-                    if (l.MaskIsBox)
+                    if (l.MaskIsVideo)
+                    {
+                        // v2.1: the person's outline, frame by frame (12 a second, held in between)
+                        inputs.Append($"-i \"{l.MaskFile}\" ");
+                        double soft = Math.Clamp(ls.MaskFeather, 0, 100) / 100.0 * 6;
+                        g.Add($"[{mi}:v]format=gray,scale={sw}:{sh},fps={fps},setpts=PTS-STARTPTS" +
+                              (soft > 0.2 ? $",gblur=sigma={N(soft)}" : "") + (ls.MaskInvert ? ",negate" : "") +
+                              $",tpad=stop_mode=clone:stop_duration={N(d + 0.5)},trim=duration={N(d + 0.5)}{lm}");
+                    }
+                    else if (l.MaskIsBox)
                     {
                         // v2.0: a moving mask — the shape's box is scaled and moved over a plain picture
                         inputs.Append($"-loop 1 -framerate {fps} -t {N(d + 0.5)} -i \"{l.MaskFile}\" ");
@@ -632,6 +659,18 @@ namespace UltraVideoEditor
                 if (!HasMask(ls)) continue;
                 var (w, h) = sizes.TryGetValue(l, out var sz) && sz.w > 0 && sz.h > 0 ? sz : (1920, 1080);
                 string file = Path.Combine(dir, $"mask_{Guid.NewGuid():N}.pgm");
+                if (ls.Mask == "Person")
+                {
+                    // v2.1: a mask that follows the person's outline, made by PersonMask (kept, not deleted)
+                    try
+                    {
+                        string video = await PersonMask.GetOrMakeAsync(l.Path, l.SourceOffset, l.Duration, null, ct);
+                        if (video != null) { l.MaskFile = video; l.MaskIsVideo = true; l.MaskIsBox = false; }
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex) { AppLog.Error("Person mask", ex); }
+                    continue;
+                }
                 try
                 {
                     bool moving = MaskMoves(l);
@@ -653,7 +692,7 @@ namespace UltraVideoEditor
 
         /// <summary>v2.0 — the layer has a usable mask shape.</summary>
         internal static bool HasMask(LayerSettings ls) =>
-            ls != null && MaskShapes.IsShape(ls.Mask) && MaskShapes.UnitPolygon(ls.Mask, ls.MaskPoints) != null;
+            ls != null && (ls.Mask == "Person" || MaskShapes.IsShape(ls.Mask) && MaskShapes.UnitPolygon(ls.Mask, ls.MaskPoints) != null);
 
         /// <summary>v2.0 — the mask moves (from box to box, or with the followed object).</summary>
         internal static bool MaskMoves(CompositeClip l) =>
@@ -817,6 +856,7 @@ namespace UltraVideoEditor
                     "EaseIn" => $"pow({u},2)",
                     "EaseOut" => $"(1-pow(1-{u},2))",
                     "EaseInOut" => $"(pow({u},2)*(3-2*{u}))",
+                    "Custom" => BezierEasing.Expr(kf[i].Curve, u),   // v2.1: free-form curve
                     _ => u
                 };
                 string seg = Math.Abs(v1 - v0) < 1e-9 || kf[i].Easing == "Hold"

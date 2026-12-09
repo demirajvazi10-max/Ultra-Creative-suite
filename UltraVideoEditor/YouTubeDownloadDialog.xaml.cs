@@ -962,7 +962,10 @@ namespace UltraVideoEditor
                 {
                     // Svaka izabrana numera po svom ID-u, jedna po liniji u batch fajlu.
                     batchFile = Path.Combine(Path.GetTempPath(), $"uve_yt_batch_{Guid.NewGuid():N}.txt");
-                    var urls = chosen.Select(x => x.Url ?? (x.Id != null ? WatchUrl(x.Id) : null))
+                    // v2.1: a YouTube video ID always becomes the plain watch link, so no "&list=" can ever
+                    // reach yt-dlp; other sites keep the entry's own link
+                    var urls = chosen.Select(x => x.Id != null && Regex.IsMatch(x.Id, "^[A-Za-z0-9_-]{11}$") && (x.Url == null || x.Url.Contains("youtu"))
+                                                ? WatchUrl(x.Id) : (x.Url ?? (x.Id != null ? WatchUrl(x.Id) : null)))
                                      .Where(x => !string.IsNullOrEmpty(x)).ToList();
                     File.WriteAllLines(batchFile, urls, new UTF8Encoding(false));
                     args.Add("--no-playlist");
@@ -979,6 +982,9 @@ namespace UltraVideoEditor
 
             try
             {
+                // v2.1: the exact command goes to the daily log, so a wrong download scope can be traced
+                AppLog.Info($"yt-dlp ({scope}, {(chosen?.Count ?? 0)} chosen): " + string.Join(" ", args));
+                if (batchFile != null && File.Exists(batchFile)) AppLog.Info("yt-dlp batch: " + string.Join(" ", File.ReadAllLines(batchFile)));
                 var (_, _, exitCode) = await RunProcessAsync(ytdlp, args, ParseProgressLine, ct);
 
                 if (File.Exists(listFile))
